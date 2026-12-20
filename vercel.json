@@ -2,11 +2,5 @@
   "regions": [
     "sin1"
   ],
-  "buildCommand": "npm run vercel-build",
-  "crons": [
-    {
-      "path": "/internal/jobs",
-      "schedule": "0 21 * * *"
-    }
-  ]
+  "buildCommand": "npm run vercel-build"
 }

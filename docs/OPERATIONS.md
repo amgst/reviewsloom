@@ -91,10 +91,10 @@ still apply. Review the hosting timeout to allow transfers and image processing.
 
 ## Scheduled cleanup
 
-On Vercel, `vercel.json` schedules `/internal/jobs` once a day (21:00 UTC). Vercel sends
-`Authorization: Bearer $CRON_SECRET` automatically when the project has a `CRON_SECRET`
-environment variable, so keep that variable set in production. Storefront reads no longer
-auto-publish reviews; the daily job and the admin Reviews page do. Permanently deleted
+No scheduler is configured: cleanup is manual. Opening the admin Reviews page runs
+auto-publish, and opening Trash permanently deletes reviews past 30 days. To run the full
+job, call `/internal/jobs` with `Authorization: Bearer <CRON_SECRET>` after setting
+`CRON_SECRET` in the environment. Storefront reads no longer auto-publish reviews. Permanently deleted
 reviews and expired trash also delete their photos from the shop's Shopify Files. Photos
 cannot be removed after uninstall, because Shopify revokes the app's access first.
 
