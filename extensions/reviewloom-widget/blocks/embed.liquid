@@ -1,23 +1,31 @@
 {% if request.page_type == 'product' and product %}
-<section class="reviewloom-reviews reviewloom-embed" id="reviewloom-reviews" data-product-id="{{ product.id }}" {{ block.shopify_attributes }}>
-  <div class="reviewloom-reviews__header">
-    <div><h2>{{ block.settings.heading }}</h2><p class="reviewloom-reviews__summary">Loading reviews...</p></div>
-    {% if block.settings.show_form %}<button class="reviewloom-reviews__button" type="button" data-reviewloom-open>Write a review</button>{% endif %}
+<section class="rl rl-reviews" id="reviewloom-reviews" data-product-id="{{ product.id }}" {{ block.shopify_attributes }}>
+  <div class="rl-head">
+    <div><h2>{{ block.settings.heading }}</h2><div class="rl-head__meta" data-reviewloom-summary><span class="rl-muted">Loading reviews…</span></div></div>
+    {% if block.settings.show_form %}<button class="rl-btn" type="button" data-reviewloom-open>Write a review</button>{% endif %}
   </div>
-  <div class="reviewloom-reviews__list" data-reviewloom-list></div>
   {% if block.settings.show_form %}
-    <form class="reviewloom-reviews__form" id="reviewloom-embed-form" data-reviewloom-form hidden>
-      <h3>Share your experience</h3>
+    <form class="rl-form" id="reviewloom-embed-form" data-reviewloom-form hidden>
+      <div class="rl-form__head"><h3>Write a review</h3><button class="rl-btn rl-btn--ghost" type="button" data-reviewloom-close>Cancel</button></div>
       <input name="product_name" type="hidden" value="{{ product.title | escape }}">
-      <label>Rating <select name="rating" required><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label>
-      <label>Your name <input name="reviewer" type="text" required></label>
-      <label>Your review <textarea name="body" rows="4" required></textarea></label>
-      <label>Photos (optional) <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="reviewloom-embed-photo-help"></label>
-      <p id="reviewloom-embed-photo-help" class="reviewloom-reviews__photo-help">Choose up to 3 photos, 1 MB each. JPEG, PNG or WebP. Photos are stored in this store's Shopify Files and may be publicly accessible.</p>
-      <div class="reviewloom-reviews__form-actions"><button class="reviewloom-reviews__button" type="submit">Submit for review</button><button class="reviewloom-reviews__cancel" type="button" data-reviewloom-close>Cancel</button></div>
-      <p class="reviewloom-reviews__form-status" data-reviewloom-status role="status" aria-live="polite"></p>
+      <fieldset class="rl-rate">
+        <legend>Your rating</legend>
+        <div class="rl-rate__stars">
+          <input type="radio" id="rl-embed-rate-5" name="rating" value="5" required><label for="rl-embed-rate-5" title="5 stars">★</label>
+          <input type="radio" id="rl-embed-rate-4" name="rating" value="4"><label for="rl-embed-rate-4" title="4 stars">★</label>
+          <input type="radio" id="rl-embed-rate-3" name="rating" value="3"><label for="rl-embed-rate-3" title="3 stars">★</label>
+          <input type="radio" id="rl-embed-rate-2" name="rating" value="2"><label for="rl-embed-rate-2" title="2 stars">★</label>
+          <input type="radio" id="rl-embed-rate-1" name="rating" value="1"><label for="rl-embed-rate-1" title="1 star">★</label>
+        </div>
+      </fieldset>
+      <label class="rl-field">Your name<input class="rl-input" name="reviewer" type="text" maxlength="100" autocomplete="name" required></label>
+      <label class="rl-field">Your review<textarea class="rl-input" name="body" rows="5" maxlength="5000" placeholder="What did you like or dislike? How did you use it?" required></textarea></label>
+      <label class="rl-field">Add photos <small id="reviewloom-embed-photo-help">Optional. Up to 3 JPEG, PNG or WebP photos, 1 MB each. Photos are stored in this store's Shopify Files and may be publicly accessible.</small><input class="rl-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="reviewloom-embed-photo-help"></label>
+      <div class="rl-form__actions"><button class="rl-btn" type="submit">Submit review</button></div>
+      <p class="rl-status" data-reviewloom-status role="status" aria-live="polite"></p>
     </form>
   {% endif %}
+  <div class="rl-list" data-reviewloom-list><div class="rl-skeleton"></div><div class="rl-skeleton"></div></div>
 </section>
 <script>
 (() => {
@@ -34,23 +42,22 @@
   const visitorId = () => { const make = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`); try { let id = localStorage.getItem('reviewloom-visitor'); if (!id || !/^[A-Za-z0-9-]{16,64}$/.test(id)) { id = make(); localStorage.setItem('reviewloom-visitor', id); } return id; } catch { return make(); } };
   const productId = root.dataset.productId;
   const list = root.querySelector('[data-reviewloom-list]');
-  const summary = root.querySelector('.reviewloom-reviews__summary');
+  const summary = root.querySelector('[data-reviewloom-summary]');
   const openButton = root.querySelector('[data-reviewloom-open]');
   const form = root.querySelector('[data-reviewloom-form]');
-  const stars = (rating, outline) => `<span class="reviewloom-reviews__stars">${'★'.repeat(rating)}<span>${(outline ? '☆' : '★').repeat(5 - rating)}</span></span>`;
+  const stars = (value, outline, size) => { const v = Math.max(0, Math.min(5, Number(value) || 0)); return `<span class="rl-stars${outline ? ' rl-stars--outline' : ''}${size ? ` rl-stars--${size}` : ''}" style="--rl-fill:${v * 20}%" role="img" aria-label="${v} out of 5 stars"><span class="rl-stars__base" aria-hidden="true">${outline ? '☆☆☆☆☆' : '★★★★★'}</span><span class="rl-stars__fill" aria-hidden="true">★★★★★</span></span>`; };
+  const formatDate = (value) => { try { return new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch { return ''; } };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   fetch(`/apps/reviewloom/reviews?product_id=${encodeURIComponent(productId)}`, { signal: controller.signal }).then((response) => { if (!response.ok) throw new Error('bad response'); return response.json(); }).then((data) => {
     const settings = data.settings || {};
     const outline = settings.starStyle === 'outline';
-    if (settings.accentColor) root.style.setProperty('--reviewloom-coral', settings.accentColor);
-    if (settings.reviewFormOn === false) {
-      if (openButton) openButton.hidden = true;
-      if (form) form.hidden = true;
-    }
-    summary.innerHTML = `${stars(Math.round(data.average || 0), outline)} ${data.average} out of 5 · ${data.count} reviews`;
-    list.innerHTML = data.reviews.length ? data.reviews.map((review) => `<article><div>${stars(review.rating, outline)} <strong>${escapeHtml(review.reviewer)}</strong> </div><p>${escapeHtml(review.body)}</p><div class="reviewloom-reviews__photos">${(review.images || []).map((url) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(url)}" alt="Customer review photo" width="72" height="72" loading="lazy"></a>`).join('')}</div></article>`).join('') : '<p>No reviews yet. Be the first to share your experience.</p>';
-  }).catch(() => { summary.textContent = 'Reviews are temporarily unavailable.'; }).finally(() => clearTimeout(timeout));
+    if (settings.accentColor) root.style.setProperty('--rl-accent', settings.accentColor);
+    root.classList.toggle('rl--align-left', settings.alignment === 'left');
+    if (settings.reviewFormOn === false) { if (openButton) openButton.hidden = true; if (form) form.hidden = true; }
+    summary.innerHTML = data.count ? `${stars(data.average, outline)}<strong>${Number(data.average).toFixed(1)}</strong><span class="rl-muted">· ${data.count} review${data.count === 1 ? '' : 's'}</span>` : '<span class="rl-muted">No reviews yet</span>';
+    list.innerHTML = data.reviews.length ? data.reviews.map((review) => `<article class="rl-review"><div class="rl-review__top"><div class="rl-author"><span class="rl-avatar" aria-hidden="true">${escapeHtml((String(review.reviewer).trim()[0]) || '?')}</span><div><div class="rl-author__name">${escapeHtml(review.reviewer)}</div>${stars(review.rating, outline, 'sm')}</div></div><time class="rl-review__date">${formatDate(review.createdAt)}</time></div><p class="rl-review__body">${escapeHtml(review.body)}</p>${(review.images || []).length ? `<div class="rl-photos">${review.images.filter((url) => /^https:\/\//i.test(url)).map((url) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(url)}" alt="Customer review photo" width="84" height="84" loading="lazy" decoding="async"></a>`).join('')}</div>` : ''}</article>`).join('') : '<div class="rl-empty">No reviews yet. Be the first to share your experience.</div>';
+  }).catch(() => { list.innerHTML = '<div class="rl-empty">Reviews are temporarily unavailable. Please refresh the page.</div>'; }).finally(() => clearTimeout(timeout));
   if (!form) return;
   if (openButton) openButton.addEventListener('click', () => { form.hidden = false; form.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   root.querySelector('[data-reviewloom-close]').addEventListener('click', () => { form.hidden = true; });
@@ -58,18 +65,19 @@
     event.preventDefault();
     const status = form.querySelector('[data-reviewloom-status]');
     const photos = Array.from(form.querySelector('input[name="photo"]').files || []);
-    if (photos.length > 3 || photos.some((photo) => photo.size > 1000000 || !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type))) { status.textContent = 'Choose up to 3 JPEG, PNG or WebP photos, 1 MB each.'; return; }
+    if (photos.length > 3 || photos.some((photo) => photo.size > 1000000 || !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type))) { status.textContent = 'Choose up to 3 JPEG, PNG or WebP photos, 1 MB each.'; status.className = 'rl-status is-error'; return; }
     const submitButton = form.querySelector('button[type="submit"]');
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 60000);
     submitButton.disabled = true;
+    status.className = 'rl-status';
     status.textContent = photos.length ? 'Uploading photos and submitting your review…' : 'Submitting…';
     const body = new FormData(form);
     body.append('visitor', visitorId());
     fetch(`/apps/reviewloom/reviews?product_id=${encodeURIComponent(productId)}`, { method: 'POST', body, signal: controller.signal })
       .then((response) => response.json())
-      .then((result) => { status.textContent = result.error || ['Thanks. Your review is waiting for approval.', result.discountCode ? `Your discount code: ${result.discountCode}. Valid for 30 days; one use.` : '', result.discountWarning || ''].filter(Boolean).join(' '); if (!result.error) form.reset(); })
-      .catch((error) => { status.textContent = error.name === 'AbortError' ? 'This is taking longer than expected. Please try again in a moment.' : 'Something went wrong submitting your review. Please try again.'; })
+      .then((result) => { status.textContent = result.error || ['Thank you! Your review was submitted and will appear once it is approved.', result.discountCode ? `Your discount code: ${result.discountCode}. Valid for 30 days; one use.` : '', result.discountWarning || ''].filter(Boolean).join(' '); status.className = `rl-status ${result.error ? 'is-error' : 'is-success'}`; if (!result.error) form.reset(); })
+      .catch((error) => { status.className = 'rl-status is-error'; status.textContent = error.name === 'AbortError' ? 'This is taking longer than expected. Please try again in a moment.' : 'Something went wrong submitting your review. Please try again.'; })
       .finally(() => { clearTimeout(timeout); submitButton.disabled = false; });
   });
 })();
@@ -80,6 +88,7 @@
 {
   "name": "Reviewloom auto-embed",
   "target": "body",
+  "stylesheet": "reviewloom.css",
   "settings": [
     { "type": "text", "id": "heading", "label": "Heading", "default": "What customers are saying" },
     { "type": "checkbox", "id": "show_form", "label": "Allow new reviews", "default": true },
@@ -97,17 +106,3 @@
   ]
 }
 {% endschema %}
-
-<style>
-.reviewloom-reviews { --reviewloom-coral: #d95d39; --reviewloom-ink: #17221d; color: var(--reviewloom-ink); max-width: 760px; margin: 40px auto; font-family: Georgia, serif; }
-.reviewloom-reviews__header { display: flex; justify-content: space-between; align-items: end; gap: 20px; border-bottom: 1px solid #ddd4ca; padding-bottom: 14px; }
-.reviewloom-reviews h2, .reviewloom-reviews h3 { margin: 0; }.reviewloom-reviews__summary, .reviewloom-reviews__form, .reviewloom-reviews__form input, .reviewloom-reviews__form textarea, .reviewloom-reviews__form select { font-family: sans-serif; }
-.reviewloom-reviews__stars { color: var(--reviewloom-coral); letter-spacing: 2px; }.reviewloom-reviews__stars span { color: #d7cec4; }
-.reviewloom-reviews__list article { border-bottom: 1px solid #eee8e1; padding: 18px 0; }.reviewloom-reviews__list p { margin: 9px 0 0; font: 15px/1.5 sans-serif; }
-.reviewloom-reviews__button { border: 0; background: var(--reviewloom-coral); color: white; padding: 11px 16px; cursor: pointer; }.reviewloom-reviews__cancel { border: 0; background: transparent; padding: 11px 16px; cursor: pointer; }
-.reviewloom-reviews__form { background: #f5f0e8; padding: 20px; margin-top: 24px; }.reviewloom-reviews__form label { display: block; margin-top: 12px; }.reviewloom-reviews__form input, .reviewloom-reviews__form textarea, .reviewloom-reviews__form select { display: block; box-sizing: border-box; margin-top: 5px; padding: 10px; width: 100%; border: 1px solid #d9d0c5; background: white; }
-.reviewloom-reviews__form .reviewloom-reviews__form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
-.reviewloom-reviews__photo-help { font: 12px/1.5 sans-serif; color: #6b6258; margin: 8px 0 0; }
-.reviewloom-reviews__photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.reviewloom-reviews__photos img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; }
-</style>

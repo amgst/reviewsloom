@@ -345,19 +345,40 @@ export default function Settings() {
                   "--preview-accent": accentColor,
                 }}
               >
-                <span
-                  className="reviewloom-preview-stars"
-                  style={{ color: accentColor }}
-                >
-                  {starStyle === "outline" ? "☆☆☆☆☆" : "★★★★★"}
-                </span>
-                <Text as="p" variant="headingMd">
-                  Loved by your customers
-                </Text>
-                <Text as="p" tone="subdued">
-                  A lightweight rating summary and review list for product
-                  pages.
-                </Text>
+                <div className="reviewloom-sp-summary">
+                  <span className="reviewloom-sp-score">4.8</span>
+                  <div>
+                    <span
+                      className="reviewloom-preview-stars"
+                      style={{ color: accentColor }}
+                    >
+                      {starStyle === "outline" ? "★★★★☆" : "★★★★★"}
+                    </span>
+                    <Text as="p" tone="subdued">
+                      Based on 23 reviews
+                    </Text>
+                  </div>
+                </div>
+                <div className="reviewloom-sp-card">
+                  <span className="reviewloom-avatar" aria-hidden="true">
+                    A
+                  </span>
+                  <div>
+                    <Text as="p" fontWeight="semibold">
+                      Alex Morgan
+                    </Text>
+                    <span
+                      className="reviewloom-preview-stars"
+                      style={{ color: accentColor, fontSize: 12 }}
+                    >
+                      {starStyle === "outline" ? "★★★★☆" : "★★★★★"}
+                    </span>
+                    <Text as="p">
+                      Comfortable fabric and a great fit. Arrived earlier than
+                      expected.
+                    </Text>
+                  </div>
+                </div>
                 {reviewFormOn ? (
                   <button type="button" disabled>
                     Write a review

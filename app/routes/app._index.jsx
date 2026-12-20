@@ -191,7 +191,7 @@ export default function Reviews() {
   return (
     <Page
       title="Reviews"
-      subtitle="Build customer trust, one honest review at a time."
+      subtitle="Moderate, publish and reply to what customers say about your products."
       primaryAction={{
         content: "Collect reviews",
         url: "/app/collect-reviews",
@@ -377,6 +377,9 @@ export default function Reviews() {
                         )
                       }
                     />
+                    <span className="reviewloom-avatar" aria-hidden="true">
+                      {(review.reviewer || "?").trim().charAt(0) || "?"}
+                    </span>
                     <div className="reviewloom-review-copy">
                       <InlineStack gap="200" blockAlign="center">
                         <Text as="h2" variant="headingSm">
@@ -392,9 +395,31 @@ export default function Reviews() {
                       </InlineStack>
                       <Stars rating={review.rating} />
                       <p className="reviewloom-review-excerpt">{review.body}</p>
+                      {review.images?.length ? (
+                        <div className="reviewloom-row-photos">
+                          {review.images.slice(0, 4).map((image) => (
+                            <img
+                              key={image.id || image.url}
+                              src={image.url}
+                              alt=""
+                              width="40"
+                              height="40"
+                              loading="lazy"
+                            />
+                          ))}
+                        </div>
+                      ) : null}
                       <Text as="p" tone="subdued">
                         {review.reviewer} ·{" "}
-                        {new Date(review.createdAt).toISOString().slice(0, 10)}
+                        {new Date(review.createdAt).toLocaleDateString(
+                          "en-US",
+                          {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                            timeZone: "UTC",
+                          },
+                        )}
                       </Text>
                     </div>
                     <InlineStack gap="200">

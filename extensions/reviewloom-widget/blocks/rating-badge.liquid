@@ -1,11 +1,13 @@
 {% if product %}
-<div class="reviewloom-rating-badge" data-product-id="{{ product.id }}"><span class="reviewloom-rating-badge__stars">★★★★★</span><a href="#reviewloom-reviews">Loading reviews...</a></div>
+<a class="rl rl-badge" href="#reviewloom-reviews" data-product-id="{{ product.id }}" {{ block.shopify_attributes }} style="margin:6px 0;padding:0;max-width:none"><span data-reviewloom-badge-stars></span><span class="rl-badge__text" data-reviewloom-badge-text>Loading reviews…</span></a>
 <script>
 (() => {
   const badge = document.currentScript.previousElementSibling;
-  const link = badge.querySelector('a');
-  link.addEventListener('click', (event) => {
-    const target = document.querySelector('[data-reviewloom-list]') || document.getElementById('reviewloom-reviews');
+  const text = badge.querySelector('[data-reviewloom-badge-text]');
+  const starsEl = badge.querySelector('[data-reviewloom-badge-stars]');
+  const stars = (value, outline) => { const v = Math.max(0, Math.min(5, Number(value) || 0)); return `<span class="rl-stars${outline ? ' rl-stars--outline' : ''}" style="--rl-fill:${v * 20}%" role="img" aria-label="${v} out of 5 stars"><span class="rl-stars__base" aria-hidden="true">${outline ? '☆☆☆☆☆' : '★★★★★'}</span><span class="rl-stars__fill" aria-hidden="true">★★★★★</span></span>`; };
+  badge.addEventListener('click', (event) => {
+    const target = document.getElementById('reviewloom-reviews') || document.querySelector('[data-reviewloom-list]');
     if (target) {
       event.preventDefault();
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -13,28 +15,20 @@
   });
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
-  fetch(`/apps/reviewloom/reviews?product_id=${encodeURIComponent(badge.dataset.productId)}`, { signal: controller.signal })
+  fetch(`/apps/reviewloom/reviews?product_id=${encodeURIComponent(badge.dataset.productId)}&limit=1`, { signal: controller.signal })
     .then((response) => { if (!response.ok) throw new Error('bad response'); return response.json(); })
     .then((data) => {
       const settings = data.settings || {};
-      if (settings.accentColor) badge.style.setProperty('--reviewloom-coral', settings.accentColor);
-      const starsEl = badge.querySelector('.reviewloom-rating-badge__stars');
-      if (starsEl) {
-        const filled = Math.round(data.average || 0);
-        starsEl.textContent = '★'.repeat(filled) + (settings.starStyle === 'outline' ? '☆' : '★').repeat(5 - filled);
-      }
-      link.textContent = data.count ? `${data.average} out of 5 · ${data.count} reviews` : 'No reviews yet — be the first';
+      if (settings.accentColor) badge.style.setProperty('--rl-accent', settings.accentColor);
+      starsEl.innerHTML = stars(data.average, settings.starStyle === 'outline');
+      text.textContent = data.count ? `${Number(data.average).toFixed(1)} (${data.count} review${data.count === 1 ? '' : 's'})` : 'Be the first to review';
     })
-    .catch(() => { link.textContent = 'No reviews yet'; })
+    .catch(() => { text.textContent = 'Reviews'; })
     .finally(() => clearTimeout(timeout));
 })();
 </script>
 {% endif %}
 
 {% schema %}
-{ "name": "Product rating badge", "target": "section", "settings": [] }
+{ "name": "Product rating badge", "target": "section", "stylesheet": "reviewloom.css", "settings": [] }
 {% endschema %}
-
-<style>
-.reviewloom-rating-badge { --reviewloom-coral: #d95d39; display: inline-flex; align-items: center; gap: 9px; margin: 8px 0; font: 13px sans-serif; }.reviewloom-rating-badge__stars { color: var(--reviewloom-coral); letter-spacing: 2px; }.reviewloom-rating-badge a { color: #17221d; }
-</style>
