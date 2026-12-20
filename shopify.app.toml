@@ -25,6 +25,11 @@ api_version = "2026-10"
   compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
   uri = "/webhooks/compliance"
 
+[network_access]
+# Storefront blocks only call the app proxy (/apps/reviewloom) on the shop's own domain
+# and show images from Shopify's CDN, so no external sources are needed.
+allowed_sources = []
+
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 scopes = "read_products,write_discounts,read_files,write_files"

@@ -2,8 +2,9 @@
 
 Production release steps, email delivery setup, automatic collection prerequisites,
 monitoring, recovery, and storefront QA are documented in [the operations guide](docs/OPERATIONS.md).
-Run `npm run check` before releasing. Builds do not apply database migrations;
-run `npm run migrate:deploy` explicitly against the intended environment.
+Run `npm run check` before releasing. Production deploys on Vercel apply pending
+database migrations first (`npm run vercel-build`); preview and local builds do not,
+so run `npm run migrate:deploy` explicitly against any other environment.
 
 # Shopify App Template - Remix
 
