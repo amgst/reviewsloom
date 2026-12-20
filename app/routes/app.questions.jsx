@@ -127,14 +127,24 @@ function QuestionRow({ question }) {
           gap="400"
           wrap={false}
         >
-          <div>
-            <Text as="h3" variant="headingMd">
-              {question.productName}
-            </Text>
-            <Text as="p">&quot;{question.question}&quot;</Text>
-            <Text as="p" tone="subdued">
-              {question.asker}
-            </Text>
+          <div className="reviewloom-cell-review" style={{ maxWidth: "none" }}>
+            <span className="reviewloom-avatar" aria-hidden="true">
+              {(question.asker || "?").trim().charAt(0) || "?"}
+            </span>
+            <BlockStack gap="100">
+              <Text as="h3" variant="headingSm">
+                {question.question}
+              </Text>
+              <Text as="p" variant="bodySm" tone="subdued">
+                {question.asker} · {question.productName} ·{" "}
+                {new Date(question.createdAt).toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                  timeZone: "UTC",
+                })}
+              </Text>
+            </BlockStack>
           </div>
           <Badge tone={statusTone(question.status)}>
             {statusLabel(question.status)}

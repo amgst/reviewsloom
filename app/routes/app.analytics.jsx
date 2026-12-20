@@ -1,9 +1,11 @@
 import { json } from "@remix-run/node";
 import { useLoaderData, useSearchParams } from "@remix-run/react";
 import {
+  Badge,
   BlockStack,
   Card,
   DataTable,
+  InlineGrid,
   InlineStack,
   Page,
   Select,
@@ -73,6 +75,14 @@ export default function Analytics() {
     ? `${Math.round(((current - prior) / prior) * 100)}% versus previous ${days} days`
     : "No reviews in the previous period";
   const max = Math.max(1, ...daily.map((d) => d.count));
+  const delta = prior ? Math.round(((current - prior) / prior) * 100) : null;
+  const trend =
+    delta === null
+      ? null
+      : {
+          label: `${delta > 0 ? "+" : ""}${delta}%`,
+          tone: delta > 0 ? "success" : delta < 0 ? "critical" : undefined,
+        };
   return (
     <Page
       title="Analytics"
@@ -91,31 +101,34 @@ export default function Analytics() {
             onChange={(value) => setParams({ days: value })}
           />
         </InlineStack>
-        <div className="reviewloom-metrics">
+        <InlineGrid columns={{ xs: 1, md: 3 }} gap="400">
           {[
-            ["Reviews received", current, change],
+            ["Reviews received", current, change, trend],
             [
               "Average rating",
-              average ? average.toFixed(1) : "—",
+              average ? average.toFixed(1) : "–",
               "All received ratings, including pending feedback",
             ],
             ["Published", approved, "From reviews received in this period"],
-          ].map(([title, value, caption]) => (
+          ].map(([title, value, caption, badge]) => (
             <Card key={title}>
               <BlockStack gap="200">
-                <Text as="h2" variant="headingSm">
+                <Text as="h2" variant="bodyMd" tone="subdued">
                   {title}
                 </Text>
-                <Text as="p" variant="heading2xl">
-                  {value}
-                </Text>
-                <Text as="p" tone="subdued">
+                <InlineStack gap="200" blockAlign="center">
+                  <Text as="p" variant="heading2xl">
+                    {value}
+                  </Text>
+                  {badge ? <Badge tone={badge.tone}>{badge.label}</Badge> : null}
+                </InlineStack>
+                <Text as="p" variant="bodySm" tone="subdued">
                   {caption}
                 </Text>
               </BlockStack>
             </Card>
           ))}
-        </div>
+        </InlineGrid>
         <Card>
           <BlockStack gap="400">
             <Text as="h2" variant="headingLg">
