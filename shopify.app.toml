@@ -4,6 +4,10 @@ client_id = "e574ed4b18b0eaadc95051b2f4341ab6"
 application_url = "https://reviewsloom.vercel.app"
 embedded = true
 name = "Review Loom"
+# Setting this explicitly makes the CLI skip shopify.web.toml files inside dot-folders,
+# so copies in .claude/worktrees are not picked up as a second backend.
+# ("." does not work: the CLI then finds no web config at all.)
+web_directories = [ "**" ]
 
 [app_proxy]
 url = "/api"
