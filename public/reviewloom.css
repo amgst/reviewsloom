@@ -43,7 +43,6 @@
 .reviewloom-funnel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .reviewloom-funnel > div { background: #f7f7f7; padding: 18px; border-radius: 10px; border-bottom: 3px solid var(--reviewloom-coral); }
 .reviewloom-bar-chart { height: 180px; display: flex; align-items: end; gap: 3px; }
-.reviewloom-bar-chart > div { flex: 1; min-width: 1px; background: var(--reviewloom-coral); border-radius: 4px 4px 0 0; opacity: 0.9; }
 .reviewloom-settings-preview button { justify-self: start; background: var(--preview-accent, #d95d39); color: white; border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 600; }
 .reviewloom-sp-summary { display: flex; align-items: center; gap: 14px; }
 .reviewloom-sp-score { font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
@@ -73,3 +72,16 @@
 .reviewloom-timeline { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 2px solid #ebebeb; display: grid; gap: 12px; }
 .reviewloom-timeline li { position: relative; display: flex; flex-direction: column; gap: 2px; }
 .reviewloom-timeline li::before { content: ""; position: absolute; left: -22px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #8a8a8a; }
+/* Analytics */
+.reviewloom-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.reviewloom-chart__axis { display: flex; flex-direction: column; justify-content: space-between; height: 200px; font-size: 12px; color: #8a8a8a; text-align: right; }
+.reviewloom-chart .reviewloom-bar-chart { height: 200px; border-bottom: 1px solid #ebebeb; background: repeating-linear-gradient(to bottom, transparent 0, transparent 99px, #f1f1f1 99px, #f1f1f1 100px); }
+.reviewloom-bar { position: relative; flex: 1; min-width: 2px; background: #f5a623; border-radius: 4px 4px 0 0; transition: filter 0.15s ease; }
+.reviewloom-bar[data-empty] { background: #ebebeb; }
+.reviewloom-bar:hover { filter: brightness(0.9); }
+.reviewloom-bar__tip { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 2; padding: 6px 8px; border-radius: 8px; background: #303030; color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.reviewloom-bar:hover .reviewloom-bar__tip { display: block; }
+.reviewloom-details summary { cursor: pointer; color: #005bd3; font-size: 13px; }
+.reviewloom-split { display: flex; height: 14px; border-radius: 999px; overflow: hidden; gap: 2px; background: #fff; }
+.reviewloom-split span { display: block; height: 100%; }
+.reviewloom-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
