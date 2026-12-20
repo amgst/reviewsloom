@@ -132,4 +132,5 @@ model Question {
   updatedAt   DateTime  @updatedAt
 
   @@index([shop, createdAt])
+  @@index([shop, productId, status])
 }

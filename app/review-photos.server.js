@@ -111,6 +111,31 @@ export async function deleteUploadedPhotos(shop, ids) {
   await graphql(admin, DELETE_PHOTOS, { ids }, "fileDelete");
 }
 
+// Shopify Files outlive the review records that point at them, so permanent
+// deletion has to remove them too. Collect the IDs before the rows are deleted,
+// then pass them here once the delete has succeeded.
+export async function reviewFileIds(db, shop, reviewWhere) {
+  const images = await db.reviewImage.findMany({
+    where: { review: { shop, ...reviewWhere }, shopifyFileId: { not: null } },
+    select: { shopifyFileId: true },
+  });
+  return images.map((image) => image.shopifyFileId);
+}
+
+export async function deleteReviewFiles(shop, ids) {
+  for (let start = 0; start < ids.length; start += 50) {
+    const chunk = ids.slice(start, start + 50);
+    try {
+      await deleteUploadedPhotos(shop, chunk);
+    } catch {
+      console.error("[review.photos] permanent-delete cleanup requires attention", {
+        shop,
+        ids: chunk,
+      });
+    }
+  }
+}
+
 export async function uploadReviewPhotos(shop, photos) {
   if (!photos.length) return [];
   const { admin, session } = await unauthenticated.admin(shop);

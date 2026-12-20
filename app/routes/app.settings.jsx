@@ -275,7 +275,8 @@ export default function Settings() {
                     </Text>
                     <Text as="p" tone="subdued">
                       Reward customers with a one-time discount code after they
-                      submit a review.
+                      submit a review. Each shopper can earn one code a day, and
+                      your store gives out up to 20 codes a day.
                     </Text>
                     <input
                       type="hidden"

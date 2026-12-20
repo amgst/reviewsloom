@@ -17,6 +17,7 @@ import prisma from "../db.server";
 import { boundedFormData } from "../security.server";
 import { purgeExpiredTrash } from "../reviews.server";
 import { moderateReviews } from "../review-workflow";
+import { reviewFileIds, deleteReviewFiles } from "../review-photos.server";
 
 const TRASH_RETENTION_DAYS = 30;
 
@@ -43,11 +44,21 @@ export const action = async ({ request }) => {
   const formData = await boundedFormData(request);
   const id = formData.get("id");
 
+  const intent = formData.get("intent");
+  const fileIds =
+    intent === "delete-forever" && typeof id === "string"
+      ? await reviewFileIds(prisma, session.shop, {
+          id,
+          deletedAt: { not: null },
+        })
+      : [];
   const result = await moderateReviews(prisma, {
     shop: session.shop,
     ids: [id],
-    intent: formData.get("intent"),
+    intent,
   });
+  if (result.ok && fileIds.length)
+    await deleteReviewFiles(session.shop, fileIds);
   return json(result, { status: result.code || 200 });
 };
 

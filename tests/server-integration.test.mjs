@@ -765,3 +765,145 @@ test("customer compliance webhook retains no email and requests manual follow-up
     console.info = original;
   }
 });
+
+test("shoppers behind the same proxy address get separate visitor keys", async () => {
+  const security = await moduleUnderTest(
+    "app/security.server.js",
+    "visitor-tokens",
+  );
+  const request = new Request("https://app.test/api/reviews", {
+    headers: { "x-forwarded-for": "203.0.113.10" },
+  });
+  const form = (visitor) => new URLSearchParams(visitor ? { visitor } : {});
+  const first = security.visitorKey(
+    request,
+    "one.myshopify.com",
+    form("8f0c2a1e-7b7d-4a0e-9a55-3f7e1b2c4d5e"),
+  );
+  const second = security.visitorKey(
+    request,
+    "one.myshopify.com",
+    form("1d2e3f40-5a6b-4c7d-8e9f-a0b1c2d3e4f5"),
+  );
+  assert.notEqual(first, second);
+  assert.equal(
+    security.visitorKey(request, "one.myshopify.com", form("bad token!")),
+    security.visitorKey(request, "one.myshopify.com", form()),
+  );
+});
+
+test("storefront reviews cannot attach outside image links", async () => {
+  let stored;
+  globalThis.__reviewloomTest.db = {
+    reviewSettings: {
+      findUnique: async () => ({
+        reviewFormOn: true,
+        reviewDiscountPercent: "none",
+      }),
+    },
+    storefrontRateLimit: { upsert: async () => ({ count: 1 }) },
+    review: {
+      create: async ({ data }) => {
+        stored = data;
+        return { id: "no-links", status: "PENDING" };
+      },
+    },
+  };
+  globalThis.__reviewloomTest.authenticate = {
+    public: {
+      appProxy: async () => ({ session: { shop: "one.myshopify.com" } }),
+    },
+  };
+  const api = await moduleUnderTest(
+    "app/routes/api.reviews.jsx",
+    "no-outside-images",
+  );
+  const response = await api.action({
+    request: new Request(
+      "https://app.test/api/reviews?shop=one.myshopify.com&product_id=123",
+      {
+        method: "POST",
+        body: new URLSearchParams({
+          reviewer: "Alex",
+          rating: "5",
+          body: "Lovely",
+          image_url: "https://tracker.example/pixel.png",
+        }),
+      },
+    ),
+  });
+  assert.equal(response.status, 201);
+  assert.deepEqual(stored.images.create, []);
+});
+
+test("reviewer rewards stop at the daily cap but the review is still saved", async () => {
+  let created = 0;
+  let discounts = 0;
+  globalThis.__reviewloomTest.db = {
+    reviewSettings: {
+      findUnique: async () => ({
+        reviewFormOn: true,
+        reviewDiscountPercent: "10",
+      }),
+    },
+    storefrontRateLimit: {
+      upsert: async ({ where }) => ({
+        count: where.key.startsWith("reward:") ? 2 : 1,
+      }),
+    },
+    review: {
+      create: async () => {
+        created++;
+        return { id: "capped", status: "PENDING" };
+      },
+    },
+  };
+  globalThis.__reviewloomTest.authenticate = {
+    public: {
+      appProxy: async () => ({ session: { shop: "one.myshopify.com" } }),
+    },
+  };
+  globalThis.__reviewloomTest.unauthenticated = {
+    admin: async () => ({
+      admin: {
+        graphql: async (query, { variables }) => {
+          if (query.includes("ReviewableProduct"))
+            return Response.json({
+              data: {
+                product: {
+                  id: variables.id,
+                  status: "ACTIVE",
+                  onlineStoreUrl: "https://one.myshopify.com/products/shirt",
+                },
+              },
+            });
+          discounts++;
+          return Response.json({});
+        },
+      },
+    }),
+  };
+  const api = await moduleUnderTest(
+    "app/routes/api.reviews.jsx",
+    "reward-cap",
+  );
+  const response = await api.action({
+    request: new Request(
+      "https://app.test/api/reviews?shop=one.myshopify.com&product_id=123",
+      {
+        method: "POST",
+        body: new URLSearchParams({
+          reviewer: "Alex",
+          rating: "4",
+          body: "Second review today",
+        }),
+      },
+    ),
+  });
+  assert.equal(response.status, 201);
+  const result = await response.json();
+  assert.equal(created, 1);
+  assert.equal(discounts, 0);
+  assert.equal(result.discountCode, null);
+  assert.ok(result.discountWarning.includes("already received"));
+});

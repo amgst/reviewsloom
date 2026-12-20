@@ -1,4 +1,5 @@
 import prisma from "./db.server";
+import { reviewFileIds, deleteReviewFiles } from "./review-photos.server";
 
 const AUTO_PUBLISH_DAYS = 14;
 const TRASH_RETENTION_DAYS = 30;
@@ -56,7 +57,21 @@ export async function purgeExpiredTrash(shop) {
   const cutoff = new Date(
     Date.now() - TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000,
   );
-  await prisma.review.deleteMany({
-    where: { shop, deletedAt: { lte: cutoff } },
+  const where = { deletedAt: { lte: cutoff } };
+  const fileIds = await reviewFileIds(prisma, shop, where);
+  await prisma.review.deleteMany({ where: { shop, ...where } });
+  if (fileIds.length) await deleteReviewFiles(shop, fileIds);
+}
+
+// Shops whose trash holds reviews past the retention period.
+export async function shopsWithExpiredTrash() {
+  const cutoff = new Date(
+    Date.now() - TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  );
+  const rows = await prisma.review.findMany({
+    where: { deletedAt: { lte: cutoff } },
+    distinct: ["shop"],
+    select: { shop: true },
   });
+  return rows.map((row) => row.shop);
 }

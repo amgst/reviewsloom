@@ -31,6 +31,7 @@
       anchor.insertAdjacentElement('afterend', root);
     }
   }
+  const visitorId = () => { const make = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`); try { let id = localStorage.getItem('reviewloom-visitor'); if (!id || !/^[A-Za-z0-9-]{16,64}$/.test(id)) { id = make(); localStorage.setItem('reviewloom-visitor', id); } return id; } catch { return make(); } };
   const productId = root.dataset.productId;
   const list = root.querySelector('[data-reviewloom-list]');
   const summary = root.querySelector('.reviewloom-reviews__summary');
@@ -64,6 +65,7 @@
     submitButton.disabled = true;
     status.textContent = photos.length ? 'Uploading photos and submitting your review…' : 'Submitting…';
     const body = new FormData(form);
+    body.append('visitor', visitorId());
     fetch(`/apps/reviewloom/reviews?product_id=${encodeURIComponent(productId)}`, { method: 'POST', body, signal: controller.signal })
       .then((response) => response.json())
       .then((result) => { status.textContent = result.error || ['Thanks. Your review is waiting for approval.', result.discountCode ? `Your discount code: ${result.discountCode}. Valid for 30 days; one use.` : '', result.discountWarning || ''].filter(Boolean).join(' '); if (!result.error) form.reset(); })

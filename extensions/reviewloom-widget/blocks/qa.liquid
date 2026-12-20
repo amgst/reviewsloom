@@ -17,6 +17,7 @@
 <script>
 (() => {
   const root = document.currentScript.previousElementSibling;
+  const visitorId = () => { const make = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`); try { let id = localStorage.getItem('reviewloom-visitor'); if (!id || !/^[A-Za-z0-9-]{16,64}$/.test(id)) { id = make(); localStorage.setItem('reviewloom-visitor', id); } return id; } catch { return make(); } };
   const productId = root.dataset.productId;
   const list = root.querySelector('[data-reviewloom-qa-list]');
   const summary = root.querySelector('.reviewloom-qa__summary');
@@ -44,7 +45,9 @@
     const submitTimeout = setTimeout(() => submitController.abort(), 25000);
     submitButton.disabled = true;
     status.textContent = 'Submitting…';
-    fetch(`/apps/reviewloom/questions?product_id=${encodeURIComponent(productId)}`, { method: 'POST', body: new FormData(form), signal: submitController.signal })
+    const body = new FormData(form);
+    body.append('visitor', visitorId());
+    fetch(`/apps/reviewloom/questions?product_id=${encodeURIComponent(productId)}`, { method: 'POST', body, signal: submitController.signal })
       .then((response) => response.json())
       .then((result) => { status.textContent = result.error || "Thanks. We'll answer your question soon."; if (!result.error) form.reset(); })
       .catch((error) => { status.textContent = error.name === 'AbortError' ? 'This is taking longer than expected. Please try again in a moment.' : 'Something went wrong submitting your question. Please try again.'; })

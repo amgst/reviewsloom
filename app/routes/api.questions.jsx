@@ -39,9 +39,9 @@ export const loader = async ({ request }) => {
 
 export const action = async ({ request }) => {
   const { shop } = await storefrontContext(request);
-  await limitStorefront(request, shop, "question");
-  await limitShopAction(shop, "questions");
   const data = await boundedFormData(request, 24_000);
+  await limitStorefront(request, shop, "question", 10, data);
+  await limitShopAction(shop, "questions");
   const productId = new URL(request.url).searchParams.get("product_id");
   if (!productId || productId.length > 100)
     return json({ error: "A product is required." }, { status: 400 });

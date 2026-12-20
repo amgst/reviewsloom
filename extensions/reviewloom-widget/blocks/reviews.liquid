@@ -72,6 +72,7 @@
   let outlineStars = false;
   const state = { sort: 'relevance', star: '', page: 1 };
 
+  const visitorId = () => { const make = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`); try { let id = localStorage.getItem('reviewloom-visitor'); if (!id || !/^[A-Za-z0-9-]{16,64}$/.test(id)) { id = make(); localStorage.setItem('reviewloom-visitor', id); } return id; } catch { return make(); } };
   const votedKey = (id) => `reviewloom-voted-${id}`;
   const storedVote = (id) => { try { return localStorage.getItem(votedKey(id)); } catch { return null; } };
   const renderVotes = (review) => {
@@ -118,7 +119,7 @@
         if (button.disabled) return;
         const reviewId = button.dataset.reviewId;
         button.disabled = true;
-        fetch(`/apps/reviewloom/reviews?product_id=${encodeURIComponent(productId)}`, { method: 'POST', body: new URLSearchParams({ intent: 'vote', review_id: reviewId, vote: 'up' }) })
+        fetch(`/apps/reviewloom/reviews?product_id=${encodeURIComponent(productId)}`, { method: 'POST', body: new URLSearchParams({ intent: 'vote', review_id: reviewId, vote: 'up', visitor: visitorId() }) })
           .then((response) => response.json())
           .then((result) => {
             if (result.error) { button.disabled = false; return; }
@@ -182,6 +183,7 @@
     submitButton.disabled = true;
     status.textContent = photos.length ? 'Uploading photos and submitting your review…' : 'Submitting…';
     const body = new FormData(form);
+    body.append('visitor', visitorId());
     fetch(`/apps/reviewloom/reviews?product_id=${encodeURIComponent(productId)}`, { method: 'POST', body, signal: controller.signal })
       .then((response) => response.json())
       .then((result) => { status.textContent = result.error || ['Thanks. Your review is waiting for approval.', result.discountCode ? `Your discount code: ${result.discountCode}. Valid for 30 days; one use.` : '', result.discountWarning || ''].filter(Boolean).join(' '); if (!result.error) { form.reset(); state.page = 1; load(); } })

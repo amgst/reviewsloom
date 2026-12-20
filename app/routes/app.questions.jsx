@@ -1,6 +1,6 @@
 import { json } from "@remix-run/node";
 import { useEffect, useRef, useState } from "react";
-import { useFetcher, useLoaderData } from "@remix-run/react";
+import { useFetcher, useLoaderData, useSearchParams } from "@remix-run/react";
 import {
   Badge,
   BlockStack,
@@ -9,6 +9,7 @@ import {
   Divider,
   InlineStack,
   Page,
+  Pagination,
   Text,
   TextField,
 } from "@shopify/polaris";
@@ -17,14 +18,42 @@ import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { boundedFormData } from "../security.server";
 
+const PAGE_SIZE = 25;
+const PENDING_LIMIT = 50;
+
 export const loader = async ({ request }) => {
   const { session } = await authenticate.admin(request);
-  const questions = await prisma.question.findMany({
-    where: { shop: session.shop },
-    orderBy: { createdAt: "desc" },
-    take: 25,
+  const shop = session.shop;
+  const page = Math.min(
+    10000,
+    Math.max(
+      1,
+      Math.floor(Number(new URL(request.url).searchParams.get("page")) || 1),
+    ),
+  );
+  // Unanswered questions always come first, oldest first, so none drop off
+  // the page as new ones arrive. Answered and rejected ones are paged.
+  const [pending, pendingCount, handled, handledCount] = await Promise.all([
+    prisma.question.findMany({
+      where: { shop, status: "PENDING" },
+      orderBy: { createdAt: "asc" },
+      take: PENDING_LIMIT,
+    }),
+    prisma.question.count({ where: { shop, status: "PENDING" } }),
+    prisma.question.findMany({
+      where: { shop, status: { not: "PENDING" } },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    prisma.question.count({ where: { shop, status: { not: "PENDING" } } }),
+  ]);
+  return json({
+    questions: [...pending, ...handled],
+    pendingCount,
+    page,
+    hasNext: page * PAGE_SIZE < handledCount,
   });
-  return json({ questions });
 };
 
 export const action = async ({ request }) => {
@@ -164,8 +193,13 @@ function QuestionRow({ question }) {
 }
 
 export default function Questions() {
-  const { questions } = useLoaderData();
-  const pending = questions.filter((question) => question.status === "PENDING");
+  const { questions, pendingCount, page, hasNext } = useLoaderData();
+  const [params, setParams] = useSearchParams();
+  const goTo = (target) => {
+    const next = new URLSearchParams(params);
+    target > 1 ? next.set("page", String(target)) : next.delete("page");
+    setParams(next);
+  };
 
   return (
     <Page>
@@ -181,8 +215,8 @@ export default function Questions() {
               hides it from the storefront.
             </Text>
           </div>
-          <Badge tone={pending.length ? "attention" : "success"}>
-            {pending.length ? `${pending.length} to answer` : "All caught up"}
+          <Badge tone={pendingCount ? "attention" : "success"}>
+            {pendingCount ? `${pendingCount} to answer` : "All caught up"}
           </Badge>
         </div>
         <Divider />
@@ -201,6 +235,23 @@ export default function Questions() {
             </Text>
           </div>
         )}
+        {pendingCount > PENDING_LIMIT ? (
+          <div className="reviewloom-section-heading">
+            <Text as="p" tone="subdued">
+              {`Showing the ${PENDING_LIMIT} oldest unanswered questions. Answer or reject some to see the rest.`}
+            </Text>
+          </div>
+        ) : null}
+        {page > 1 || hasNext ? (
+          <div className="reviewloom-section-heading">
+            <Pagination
+              hasPrevious={page > 1}
+              hasNext={hasNext}
+              onPrevious={() => goTo(page - 1)}
+              onNext={() => goTo(page + 1)}
+            />
+          </div>
+        ) : null}
       </Card>
     </Page>
   );

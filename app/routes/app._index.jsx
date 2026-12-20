@@ -34,6 +34,7 @@ import {
   PAGE_SIZE,
 } from "../review-workflow";
 import { OnboardingWizard } from "../components/OnboardingWizard";
+import { reviewFileIds, deleteReviewFiles } from "../review-photos.server";
 
 export const loader = async ({ request }) => {
   const {
@@ -108,12 +109,22 @@ export const action = async ({ request }) => {
     });
     return json({ message: "Setup progress saved." });
   }
+  const ids = data.getAll("id");
+  const intent = data.get("intent");
+  const fileIds =
+    intent === "delete-forever"
+      ? await reviewFileIds(prisma, shop, {
+          id: { in: ids.filter((id) => typeof id === "string") },
+          deletedAt: { not: null },
+        })
+      : [];
   const result = await moderateReviews(prisma, {
     shop,
-    ids: data.getAll("id"),
-    intent: data.get("intent"),
+    ids,
+    intent,
     status: data.get("status"),
   });
+  if (result.ok && fileIds.length) await deleteReviewFiles(shop, fileIds);
   return json(result, { status: result.code || 200 });
 };
 

@@ -27,34 +27,60 @@ export async function storefrontContext(request) {
   };
 }
 
-export function visitorKey(request, shop) {
-  // Shopify forwards the visitor address on app proxy requests. Hash it before storage.
-  const address =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "anonymous";
+const VISITOR_TOKEN = /^[A-Za-z0-9-]{16,64}$/;
+
+// Storefront requests reach the app through Shopify's app proxy, and Vercel
+// replaces x-forwarded-for with the address that connected to it. That address
+// belongs to Shopify, so every shopper would share one key. The storefront
+// widgets therefore send a random per-browser token ("visitor"). It is not
+// proof of identity: store-wide budgets remain the real abuse ceiling.
+export function visitorKey(request, shop, data) {
   const secret = process.env.SHOPIFY_API_SECRET;
   if (!secret)
     throw new Response("Storefront service is not configured.", {
       status: 503,
     });
+  const token = data?.get?.("visitor");
+  const identity =
+    typeof token === "string" && VISITOR_TOKEN.test(token)
+      ? `visitor:${token}`
+      : `address:${
+          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+          "anonymous"
+        }`;
   return createHmac("sha256", secret)
-    .update(`${shop}:${address}`)
+    .update(`${shop}:${identity}`)
     .digest("hex");
 }
 
-export async function limitStorefront(request, shop, action, max = 10) {
-  const window = Math.floor(Date.now() / 3600000);
-  const key = `${action}:${visitorKey(request, shop)}:${window}`;
-  const row = await prisma.storefrontRateLimit.upsert({
+async function countWindow(key, expiresAt) {
+  return prisma.storefrontRateLimit.upsert({
     where: { key },
-    create: { key, expiresAt: new Date((window + 1) * 3600000) },
+    create: { key, expiresAt },
     update: { count: { increment: 1 } },
   });
+}
+
+export async function limitStorefront(request, shop, action, max = 10, data) {
+  const window = Math.floor(Date.now() / 3600000);
+  const key = `${action}:${visitorKey(request, shop, data)}:${window}`;
+  const row = await countWindow(key, new Date((window + 1) * 3600000));
   if (row.count > max)
     throw new Response("Too many requests. Try again later.", {
       status: 429,
       headers: { "Retry-After": "3600" },
     });
+}
+
+// Like limitShopAction, but answers instead of throwing, for optional extras
+// (such as reviewer rewards) that must not block the main submission.
+export async function takeDailyAllowance(key, max) {
+  const day = Math.floor(Date.now() / 86400000);
+  const row = await countWindow(
+    `${key}:${day}`,
+    new Date((day + 1) * 86400000),
+  );
+  return row.count <= max;
 }
 
 // A shared budget prevents rotating visitor addresses from causing unbounded

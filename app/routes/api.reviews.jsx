@@ -1,6 +1,5 @@
 import { json } from "@remix-run/node";
 import prisma from "../db.server";
-import { autoPublishEligibleReviews } from "../reviews.server";
 import { createReviewDiscountCode } from "../discounts.server";
 import { assertReviewProduct } from "../review-product.server";
 import {
@@ -16,7 +15,13 @@ import {
   textField,
   httpsUrl,
   limitShopAction,
+  takeDailyAllowance,
 } from "../security.server";
+
+// Rewards are handed out instantly and never depend on rating or moderation.
+// These caps bound what a script can collect by posting junk reviews.
+const REWARDS_PER_VISITOR_PER_DAY = 1;
+const REWARDS_PER_STORE_PER_DAY = 20;
 
 const SORTS = {
   relevance: [{ helpfulCount: "desc" }, { createdAt: "desc" }],
@@ -57,7 +62,6 @@ export const loader = async ({ request }) => {
     const sort = Object.hasOwn(SORTS, url.searchParams.get("sort"))
       ? url.searchParams.get("sort")
       : "relevance";
-    await autoPublishEligibleReviews(shop, settings.autoPublishThreshold);
     if (!settings.widgetSeenAt)
       await prisma.reviewSettings.updateMany({
         where: { shop, widgetSeenAt: null },
@@ -144,7 +148,7 @@ export const action = async ({ request }) => {
     if (!productId || !/^\d{1,30}$/.test(productId))
       return json({ error: "A product is required." }, { status: 400 });
     if (data.get("intent") === "vote") {
-      await limitStorefront(request, shop, "vote", 60);
+      await limitStorefront(request, shop, "vote", 60, data);
       const reviewId = textField(data, "review_id", 100, true);
       const vote = data.get("vote");
       if (!["up", "down"].includes(vote))
@@ -164,7 +168,7 @@ export const action = async ({ request }) => {
       try {
         const result = await prisma.$transaction(async (tx) => {
           await tx.reviewVote.create({
-            data: { reviewId, voterKey: visitorKey(request, shop) },
+            data: { reviewId, voterKey: visitorKey(request, shop, data) },
           });
           return tx.review.update({
             where,
@@ -185,7 +189,7 @@ export const action = async ({ request }) => {
         throw error;
       }
     }
-    await limitStorefront(request, shop, "review");
+    await limitStorefront(request, shop, "review", 10, data);
     if (!settings.reviewFormOn)
       return json({ error: "Review collection is paused." }, { status: 403 });
     const rating = Number(data.get("rating"));
@@ -197,18 +201,6 @@ export const action = async ({ request }) => {
     const productName =
       textField(data, "product_name", 300) || "Product review";
     const photos = await validateReviewPhotos(data.getAll("photo"));
-    const images = data
-      .getAll("image_url")
-      .map((v) => String(v).trim())
-      .filter(Boolean);
-    if (
-      images.length + photos.length > 6 ||
-      images.some((v) => v.length > 2048 || !httpsUrl(v))
-    )
-      return json(
-        { error: "Use up to six valid HTTPS photo URLs." },
-        { status: 400 },
-      );
     const percent = Number(settings.reviewDiscountPercent);
     if (photos.length || percent > 0)
       await assertReviewProduct(shop, productId);
@@ -227,10 +219,7 @@ export const action = async ({ request }) => {
           status: "PENDING",
           source: "storefront",
           images: {
-            create: [
-              ...images.map((image) => ({ url: httpsUrl(image) })),
-              ...uploaded,
-            ].map((image, position) => ({
+            create: uploaded.map((image, position) => ({
               ...image,
               position,
             })),
@@ -253,7 +242,23 @@ export const action = async ({ request }) => {
     }
     let discountCode = null;
     let discountWarning = null;
-    if (percent > 0) {
+    const rewardAllowed =
+      percent > 0 &&
+      (await takeDailyAllowance(
+        `reward:${visitorKey(request, shop, data)}`,
+        REWARDS_PER_VISITOR_PER_DAY,
+      ))
+        ? await takeDailyAllowance(
+            `shop:${shop}:rewards`,
+            REWARDS_PER_STORE_PER_DAY,
+          )
+        : null;
+    if (percent > 0 && !rewardAllowed)
+      discountWarning =
+        rewardAllowed === null
+          ? "Your review was saved. You've already received a review reward today."
+          : "Your review was saved. This store has given out all of today's review rewards.";
+    if (rewardAllowed) {
       try {
         discountCode = await createReviewDiscountCode(shop, percent);
       } catch (error) {

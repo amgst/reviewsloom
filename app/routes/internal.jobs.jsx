@@ -1,7 +1,11 @@
 import { json } from "@remix-run/node";
 import { safeEqual } from "../security.server";
 import prisma from "../db.server";
-import { autoPublishEligibleReviews } from "../reviews.server";
+import {
+  autoPublishEligibleReviews,
+  purgeExpiredTrash,
+  shopsWithExpiredTrash,
+} from "../reviews.server";
 
 async function run(request) {
   if (
@@ -21,9 +25,9 @@ async function run(request) {
       settings.shop,
       settings.autoPublishThreshold,
     );
-  await prisma.review.deleteMany({
-    where: { deletedAt: { lt: new Date(Date.now() - 30 * 86400000) } },
-  });
+  // Per shop, so each shop's review photos are removed from its Shopify Files.
+  for (const shop of await shopsWithExpiredTrash())
+    await purgeExpiredTrash(shop);
   await prisma.storefrontRateLimit.deleteMany({
     where: { expiresAt: { lt: new Date() } },
   });
