@@ -1,26 +1,27 @@
 import { json } from "@remix-run/node";
 import { useEffect, useState } from "react";
-import {
-  Form,
-  useFetcher,
-  useLoaderData,
-  useSearchParams,
-} from "@remix-run/react";
+import { useFetcher, useLoaderData, useSearchParams } from "@remix-run/react";
 import {
   Badge,
   Banner,
   BlockStack,
+  Box,
   Button,
   Card,
-  Checkbox,
+  ChoiceList,
+  Divider,
+  EmptyState,
+  IndexFilters,
+  IndexTable,
+  InlineGrid,
   InlineStack,
   Modal,
   Page,
-  Pagination,
-  Select,
-  Tabs,
   Text,
   TextField,
+  Thumbnail,
+  useIndexResourceState,
+  useSetIndexFiltersMode,
 } from "@shopify/polaris";
 import { TitleBar } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
@@ -31,6 +32,7 @@ import {
   inboxQuery,
   inboxWhere,
   moderateReviews,
+  INBOX_SORTS,
   PAGE_SIZE,
 } from "../review-workflow";
 import { OnboardingWizard } from "../components/OnboardingWizard";
@@ -48,25 +50,41 @@ export const loader = async ({ request }) => {
   await autoPublishEligibleReviews(shop, settings.autoPublishThreshold);
   const filters = inboxQuery(new URL(request.url).searchParams);
   const where = inboxWhere(shop, filters);
-  const [total, groups, average] = await Promise.all([
-    prisma.review.count({ where }),
-    prisma.review.groupBy({
-      by: ["status"],
-      where: { shop, deletedAt: null },
-      _count: true,
-    }),
-    prisma.review.aggregate({
-      where: { shop, deletedAt: null, status: "APPROVED" },
-      _avg: { rating: true },
-    }),
-  ]);
+  const [total, groups, average, ratings, recent, withPhotos] =
+    await Promise.all([
+      prisma.review.count({ where }),
+      prisma.review.groupBy({
+        by: ["status"],
+        where: { shop, deletedAt: null },
+        _count: true,
+      }),
+      prisma.review.aggregate({
+        where: { shop, deletedAt: null, status: "APPROVED" },
+        _avg: { rating: true },
+      }),
+      prisma.review.groupBy({
+        by: ["rating"],
+        where: { shop, deletedAt: null, status: "APPROVED" },
+        _count: true,
+      }),
+      prisma.review.count({
+        where: {
+          shop,
+          deletedAt: null,
+          createdAt: { gte: new Date(Date.now() - 30 * 86400000) },
+        },
+      }),
+      prisma.review.count({
+        where: { shop, deletedAt: null, images: { some: {} } },
+      }),
+    ]);
   const page = Math.min(
     filters.page,
     Math.max(1, Math.ceil(total / PAGE_SIZE)),
   );
   const reviews = await prisma.review.findMany({
     where,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    orderBy: INBOX_SORTS[filters.sort],
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
     include: { images: { orderBy: { position: "asc" } } },
@@ -88,6 +106,12 @@ export const loader = async ({ request }) => {
     total,
     counts: Object.fromEntries(groups.map((g) => [g.status, g._count])),
     average: average._avg.rating,
+    distribution: [5, 4, 3, 2, 1].map((stars) => ({
+      stars,
+      count: ratings.find((row) => row.rating === stars)?._count || 0,
+    })),
+    recent,
+    withPhotos,
   });
 };
 
@@ -134,15 +158,72 @@ const statusInfo = {
   REJECTED: ["Rejected", "critical"],
 };
 const tabs = [
-  { id: "ALL", content: "All reviews" },
+  { id: "ALL", content: "All" },
   ...Object.entries(statusInfo).map(([id, [content]]) => ({ id, content })),
 ];
-function Stars({ rating }) {
+const SORT_OPTIONS = [
+  { label: "Date", value: "date desc", directionLabel: "Newest first" },
+  { label: "Date", value: "date asc", directionLabel: "Oldest first" },
+  { label: "Rating", value: "rating desc", directionLabel: "Highest first" },
+  { label: "Rating", value: "rating asc", directionLabel: "Lowest first" },
+];
+const DAY_LABELS = { 7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days" };
+
+function formatDate(value, withTime = false) {
+  return new Date(value).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
+    timeZone: "UTC",
+  });
+}
+
+function Stars({ rating, size }) {
+  const value = Math.max(0, Math.min(5, Number(rating) || 0));
   return (
-    <span className="review-stars" aria-label={`${rating} out of 5 stars`}>
-      {"★".repeat(rating)}
-      <span className="empty-stars">{"★".repeat(5 - rating)}</span>
+    <span
+      className={`reviewloom-stars${size ? ` reviewloom-stars--${size}` : ""}`}
+      style={{ "--fill": `${value * 20}%` }}
+      role="img"
+      aria-label={`${Number(value.toFixed(1))} out of 5 stars`}
+    >
+      <span aria-hidden="true">★★★★★</span>
+      <span aria-hidden="true" className="reviewloom-stars__fill">
+        ★★★★★
+      </span>
     </span>
+  );
+}
+
+function Initial({ name }) {
+  return (
+    <span className="reviewloom-avatar" aria-hidden="true">
+      {(name || "?").trim().charAt(0) || "?"}
+    </span>
+  );
+}
+
+function Metric({ label, value, children, caption }) {
+  return (
+    <Card>
+      <BlockStack gap="200">
+        <Text as="h3" variant="bodyMd" tone="subdued">
+          {label}
+        </Text>
+        <InlineStack gap="300" blockAlign="center" wrap={false}>
+          <Text as="p" variant="heading2xl">
+            {value}
+          </Text>
+          {children}
+        </InlineStack>
+        {caption ? (
+          <Text as="p" variant="bodySm" tone="subdued">
+            {caption}
+          </Text>
+        ) : null}
+      </BlockStack>
+    </Card>
   );
 }
 
@@ -157,29 +238,41 @@ export default function Reviews() {
     total,
     counts,
     average,
+    distribution = [],
+    recent = 0,
+    withPhotos = 0,
   } = useLoaderData();
   const fetcher = useFetcher();
   const [params, setParams] = useSearchParams();
-  const [selected, setSelected] = useState([]);
   const [detail, setDetail] = useState(null);
   const [q, setQ] = useState(filters.q);
   const [product, setProduct] = useState(filters.product);
+  const { mode, setMode } = useSetIndexFiltersMode();
+  const { selectedResources, allResourcesSelected, handleSelectionChange, clearSelection } =
+    useIndexResourceState(reviews);
   const busy = fetcher.state !== "idle";
   useEffect(() => {
-    setSelected([]);
+    clearSelection();
     setDetail(null);
   }, [reviews]);
   useEffect(() => {
     setQ(filters.q);
     setProduct(filters.product);
   }, [filters.q, filters.product]);
-  const change = (key, value) => {
+  const change = (updates) => {
     const next = new URLSearchParams(params);
-    value ? next.set(key, value) : next.delete(key);
-    if (key !== "page") next.delete("page");
+    Object.entries(updates).forEach(([key, value]) =>
+      value ? next.set(key, value) : next.delete(key),
+    );
+    if (!("page" in updates)) next.delete("page");
     setParams(next);
   };
-  const submit = (intent, status, ids = selected) => {
+  useEffect(() => {
+    if (q === filters.q && product === filters.product) return undefined;
+    const timer = setTimeout(() => change({ q: q.trim(), product: product.trim() }), 400);
+    return () => clearTimeout(timer);
+  }, [q, product]);
+  const submit = (intent, status, ids = selectedResources) => {
     const data = new FormData();
     data.set("intent", intent);
     if (status) data.set("status", status);
@@ -187,16 +280,100 @@ export default function Reviews() {
     fetcher.submit(data, { method: "post" });
   };
   const allCount = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  const published = counts.APPROVED || 0;
+  const pending = counts.PENDING || 0;
   const activeDetail = reviews.find((r) => r.id === detail);
+  const selectedTab = Math.max(
+    0,
+    tabs.findIndex((t) => t.id === filters.status),
+  );
+  const filterControls = [
+    {
+      key: "rating",
+      label: "Rating",
+      shortcut: true,
+      filter: (
+        <ChoiceList
+          title="Rating"
+          titleHidden
+          choices={[5, 4, 3, 2, 1].map((n) => ({
+            label: `${n} star${n === 1 ? "" : "s"}`,
+            value: String(n),
+          }))}
+          selected={filters.rating ? [String(filters.rating)] : []}
+          onChange={(value) => change({ rating: value[0] || "" })}
+        />
+      ),
+    },
+    {
+      key: "days",
+      label: "Date",
+      shortcut: true,
+      filter: (
+        <ChoiceList
+          title="Date"
+          titleHidden
+          choices={[7, 30, 90].map((n) => ({
+            label: DAY_LABELS[n],
+            value: String(n),
+          }))}
+          selected={filters.days ? [String(filters.days)] : []}
+          onChange={(value) => change({ days: value[0] || "" })}
+        />
+      ),
+    },
+    {
+      key: "product",
+      label: "Product",
+      shortcut: true,
+      filter: (
+        <TextField
+          label="Product name"
+          labelHidden
+          value={product}
+          onChange={setProduct}
+          placeholder="Product name contains"
+          autoComplete="off"
+        />
+      ),
+    },
+  ];
+  const appliedFilters = [
+    filters.rating && {
+      key: "rating",
+      label: `${filters.rating} star${filters.rating === 1 ? "" : "s"}`,
+      onRemove: () => change({ rating: "" }),
+    },
+    filters.days && {
+      key: "days",
+      label: DAY_LABELS[filters.days],
+      onRemove: () => change({ days: "" }),
+    },
+    filters.product && {
+      key: "product",
+      label: `Product: ${filters.product}`,
+      onRemove: () => {
+        setProduct("");
+        change({ product: "" });
+      },
+    },
+  ].filter(Boolean);
+  const maxBar = Math.max(1, ...distribution.map((row) => row.count));
+  const selectedCount = allResourcesSelected ? "All" : selectedResources.length;
+  const pageEnd = Math.min(filters.page * PAGE_SIZE, total);
+
   return (
     <Page
       title="Reviews"
-      subtitle="Moderate, publish and reply to what customers say about your products."
+      subtitle="Moderate and publish what customers say about your products."
       primaryAction={{
         content: "Collect reviews",
         url: "/app/collect-reviews",
       }}
-      secondaryActions={[{ content: "Import / export", url: "/app/import" }]}
+      secondaryActions={[
+        { content: "Import / export", url: "/app/import" },
+        { content: "Trash", url: "/app/trash" },
+      ]}
     >
       <TitleBar title="Reviews" />
       <BlockStack gap="500">
@@ -208,39 +385,101 @@ export default function Reviews() {
             reviewCount={allCount}
           />
         ) : null}
-        <div className="reviewloom-metrics">
-          {[
-            [
-              "Awaiting moderation",
-              counts.PENDING || 0,
-              "Reviews needing your attention",
-            ],
-            [
-              "Published reviews",
-              counts.APPROVED || 0,
-              "Visible on your storefront",
-            ],
-            [
-              "Average rating",
-              average ? average.toFixed(1) : "—",
-              "From published reviews",
-            ],
-          ].map(([label, value, caption]) => (
-            <Card key={label}>
+        <InlineGrid columns={{ xs: 1, sm: 2, lg: 4 }} gap="400">
+          <Metric
+            label="Average rating"
+            value={average ? average.toFixed(1) : "–"}
+            caption={`From ${published} published review${published === 1 ? "" : "s"}`}
+          >
+            {average ? <Stars rating={average} size="lg" /> : null}
+          </Metric>
+          <Metric
+            label="Published reviews"
+            value={published}
+            caption={`${withPhotos} with photos`}
+          />
+          <Metric
+            label="Awaiting moderation"
+            value={pending}
+            caption={pending ? null : "You're all caught up"}
+          >
+            {pending ? (
+              <Button
+                variant="plain"
+                onClick={() => change({ status: "PENDING" })}
+              >
+                Review now
+              </Button>
+            ) : null}
+          </Metric>
+          <Metric
+            label="New reviews"
+            value={recent}
+            caption="In the last 30 days"
+          />
+        </InlineGrid>
+        <InlineGrid columns={{ xs: 1, md: ["twoThirds", "oneThird"] }} gap="400">
+          <Card>
+            <BlockStack gap="400">
+              <InlineStack align="space-between" blockAlign="center">
+                <Text as="h2" variant="headingMd">
+                  Rating breakdown
+                </Text>
+                <Text as="span" tone="subdued">
+                  Published reviews
+                </Text>
+              </InlineStack>
+              <div className="reviewloom-dist">
+                {distribution.map((row) => (
+                  <button
+                    type="button"
+                    key={row.stars}
+                    className={`reviewloom-dist__row${filters.rating === row.stars ? " is-active" : ""}`}
+                    onClick={() =>
+                      change({
+                        rating:
+                          filters.rating === row.stars ? "" : String(row.stars),
+                      })
+                    }
+                    aria-label={`Show ${row.stars}-star reviews`}
+                  >
+                    <span className="reviewloom-dist__label">
+                      {row.stars} ★
+                    </span>
+                    <span className="reviewloom-dist__track">
+                      <span
+                        style={{ width: `${(row.count / maxBar) * 100}%` }}
+                      />
+                    </span>
+                    <span className="reviewloom-dist__count">{row.count}</span>
+                  </button>
+                ))}
+              </div>
+            </BlockStack>
+          </Card>
+          <Card>
+            <BlockStack gap="300">
+              <Text as="h2" variant="headingMd">
+                Grow your reviews
+              </Text>
+              <Text as="p" tone="subdued">
+                Share a review link or QR code, import reviews from another
+                app, or adjust how widgets look on your store.
+              </Text>
               <BlockStack gap="200">
-                <Text as="h2" variant="headingSm" tone="subdued">
-                  {label}
-                </Text>
-                <Text as="p" variant="heading2xl">
-                  {value}
-                </Text>
-                <Text as="p" tone="subdued">
-                  {caption}
-                </Text>
+                <Button url="/app/collect-reviews" fullWidth textAlign="start">
+                  Share a review link
+                </Button>
+                <Button url="/app/import" fullWidth textAlign="start">
+                  Import reviews
+                </Button>
+                <Button url="/app/settings" fullWidth textAlign="start">
+                  Customize widgets
+                </Button>
               </BlockStack>
-            </Card>
-          ))}
-        </div>
+            </BlockStack>
+          </Card>
+        </InlineGrid>
         <div aria-live="polite">
           {fetcher.data?.message ? (
             <Banner tone="success">{fetcher.data.message}</Banner>
@@ -250,256 +489,270 @@ export default function Reviews() {
           ) : null}
         </div>
         <Card padding="0">
-          <Tabs
-            tabs={tabs.map((tab) => ({
-              ...tab,
-              content: `${tab.content} (${tab.id === "ALL" ? allCount : counts[tab.id] || 0})`,
-            }))}
-            selected={Math.max(
-              0,
-              tabs.findIndex((t) => t.id === filters.status),
-            )}
-            onSelect={(index) =>
-              change("status", tabs[index].id === "ALL" ? "" : tabs[index].id)
+          <IndexFilters
+            sortOptions={SORT_OPTIONS}
+            sortSelected={[filters.sort || "date desc"]}
+            onSort={(value) =>
+              change({ sort: value[0] === "date desc" ? "" : value[0] })
             }
+            queryValue={q}
+            queryPlaceholder="Search by customer, product or review text"
+            onQueryChange={setQ}
+            onQueryClear={() => setQ("")}
+            cancelAction={{
+              onAction: () => {
+                setQ("");
+                setProduct("");
+              },
+            }}
+            tabs={tabs.map((tab, index) => ({
+              id: tab.id,
+              index,
+              content: `${tab.content} (${tab.id === "ALL" ? allCount : counts[tab.id] || 0})`,
+              onAction: () => {},
+              isLocked: true,
+            }))}
+            selected={selectedTab}
+            onSelect={(index) =>
+              change({ status: tabs[index].id === "ALL" ? "" : tabs[index].id })
+            }
+            canCreateNewView={false}
+            filters={filterControls}
+            appliedFilters={appliedFilters}
+            onClearAll={() => {
+              setQ("");
+              setProduct("");
+              setParams(
+                filters.status !== "ALL"
+                  ? new URLSearchParams({ status: filters.status })
+                  : new URLSearchParams(),
+              );
+            }}
+            mode={mode}
+            setMode={setMode}
+            loading={busy}
           />
-          <div className="reviewloom-inbox-toolbar">
-            <Form method="get" className="reviewloom-search-form">
-              <input type="hidden" name="status" value={filters.status} />
-              <input type="hidden" name="rating" value={filters.rating || ""} />
-              <input type="hidden" name="days" value={filters.days || ""} />
-              <TextField
-                label="Search reviews"
-                name="q"
-                value={q}
-                onChange={setQ}
-                placeholder="Customer, product, or review"
-                autoComplete="off"
-              />
-              <TextField
-                label="Product"
-                name="product"
-                value={product}
-                onChange={setProduct}
-                placeholder="Filter by product name"
-                autoComplete="off"
-              />
-              <Button submit>Search</Button>
-            </Form>
-            <div className="reviewloom-filter-grid">
-              <Select
-                label="Rating"
-                value={String(filters.rating || "")}
-                options={[
-                  { label: "All ratings", value: "" },
-                  ...[5, 4, 3, 2, 1].map((n) => ({
-                    label: `${n} star${n === 1 ? "" : "s"}`,
-                    value: String(n),
-                  })),
-                ]}
-                onChange={(value) => change("rating", value)}
-              />
-              <Select
-                label="Date"
-                value={String(filters.days || "")}
-                options={[
-                  { label: "All time", value: "" },
-                  ...[7, 30, 90].map((n) => ({
-                    label: `Last ${n} days`,
-                    value: String(n),
-                  })),
-                ]}
-                onChange={(value) => change("days", value)}
-              />
-              <Button variant="plain" onClick={() => setParams({})}>
-                Clear filters
-              </Button>
-              <Button url="/app/trash" variant="plain">
-                Open trash
-              </Button>
-            </div>
-          </div>
-          {reviews.length ? (
-            <>
-              <div className="reviewloom-bulk-bar">
-                <InlineStack gap="300" blockAlign="center">
-                  <Checkbox
-                    label={
-                      selected.length
-                        ? `${selected.length} selected`
-                        : "Select this page"
-                    }
-                    checked={
-                      selected.length === reviews.length
-                        ? true
-                        : selected.length
-                          ? "indeterminate"
-                          : false
-                    }
-                    onChange={(checked) =>
-                      setSelected(checked ? reviews.map((r) => r.id) : [])
-                    }
-                  />
-                  {selected.length ? (
-                    <>
-                      <Button
-                        loading={busy}
-                        disabled={busy}
-                        onClick={() => submit("moderate", "APPROVED")}
-                      >
-                        Publish
-                      </Button>
-                      <Button
-                        disabled={busy}
-                        onClick={() => submit("moderate", "REJECTED")}
-                      >
-                        Reject
-                      </Button>
-                      <Button disabled={busy} onClick={() => submit("delete")}>
-                        Move to trash
-                      </Button>
-                    </>
-                  ) : null}
-                </InlineStack>
-              </div>
-              <div aria-busy={busy}>
-                {reviews.map((review) => (
-                  <article className="reviewloom-inbox-row" key={review.id}>
-                    <Checkbox
-                      label={`Select review by ${review.reviewer}`}
-                      labelHidden
-                      checked={selected.includes(review.id)}
-                      onChange={(checked) =>
-                        setSelected(
-                          checked
-                            ? [...selected, review.id]
-                            : selected.filter((id) => id !== review.id),
-                        )
+          <IndexTable
+            resourceName={{ singular: "review", plural: "reviews" }}
+            itemCount={reviews.length}
+            selectedItemsCount={selectedCount}
+            onSelectionChange={handleSelectionChange}
+            headings={[
+              { title: "Review" },
+              { title: "Product" },
+              { title: "Rating" },
+              { title: "Photos" },
+              { title: "Date" },
+              { title: "Status" },
+            ]}
+            promotedBulkActions={[
+              {
+                content: "Publish",
+                onAction: () => submit("moderate", "APPROVED"),
+              },
+              {
+                content: "Reject",
+                onAction: () => submit("moderate", "REJECTED"),
+              },
+            ]}
+            bulkActions={[
+              {
+                content: "Move to pending",
+                onAction: () => submit("moderate", "PENDING"),
+              },
+              {
+                content: "Move to trash",
+                destructive: true,
+                onAction: () => submit("delete"),
+              },
+            ]}
+            emptyState={
+              <EmptyState
+                heading={
+                  allCount ? "No reviews match" : "Your first review starts here"
+                }
+                action={
+                  allCount
+                    ? {
+                        content: "Clear filters",
+                        onAction: () => {
+                          setQ("");
+                          setProduct("");
+                          setParams(new URLSearchParams());
+                        },
                       }
-                    />
-                    <span className="reviewloom-avatar" aria-hidden="true">
-                      {(review.reviewer || "?").trim().charAt(0) || "?"}
-                    </span>
-                    <div className="reviewloom-review-copy">
-                      <InlineStack gap="200" blockAlign="center">
-                        <Text as="h2" variant="headingSm">
-                          {review.productName}
+                    : { content: "Collect reviews", url: "/app/collect-reviews" }
+                }
+                secondaryAction={
+                  allCount
+                    ? undefined
+                    : { content: "Import reviews", url: "/app/import" }
+                }
+                image="https://cdn.shopify.com/s/files/1/0262/4071/2726/files/emptystate-files.png"
+              >
+                <p>
+                  {allCount
+                    ? "Try another search, or clear the filters."
+                    : "Share a review link with customers or import reviews you already have."}
+                </p>
+              </EmptyState>
+            }
+            pagination={{
+              hasPrevious: filters.page > 1,
+              hasNext: filters.page * PAGE_SIZE < total,
+              onPrevious: () => change({ page: String(filters.page - 1) }),
+              onNext: () => change({ page: String(filters.page + 1) }),
+              label: total
+                ? `${(filters.page - 1) * PAGE_SIZE + 1}–${pageEnd} of ${total}`
+                : "",
+            }}
+          >
+            {reviews.map((review, index) => {
+              const thumb = [review.imageUrl, ...(review.images || []).map((i) => i.url)].find(
+                (url) => url && /^https:\/\//i.test(url),
+              );
+              const photoCount =
+                (review.images || []).length + (review.imageUrl ? 1 : 0);
+              return (
+                <IndexTable.Row
+                  id={review.id}
+                  key={review.id}
+                  position={index}
+                  selected={selectedResources.includes(review.id)}
+                  onClick={() => setDetail(review.id)}
+                >
+                  <IndexTable.Cell>
+                    <div className="reviewloom-cell-review">
+                      <Initial name={review.reviewer} />
+                      <div>
+                        <Text as="span" fontWeight="semibold">
+                          {review.reviewer}
                         </Text>
-                        <Badge tone={statusInfo[review.status]?.[1]}>
-                          {statusInfo[review.status]?.[0] || review.status}
-                        </Badge>
-
-                        {review.source === "import" ? (
-                          <Badge>Imported</Badge>
+                        <p className="reviewloom-review-excerpt">
+                          {review.body}
+                        </p>
+                      </div>
+                    </div>
+                  </IndexTable.Cell>
+                  <IndexTable.Cell>
+                    <div className="reviewloom-cell-product">
+                      <Text as="span">{review.productName}</Text>
+                      {review.source === "import" ? (
+                        <Badge size="small">Imported</Badge>
+                      ) : null}
+                    </div>
+                  </IndexTable.Cell>
+                  <IndexTable.Cell>
+                    <Stars rating={review.rating} />
+                  </IndexTable.Cell>
+                  <IndexTable.Cell>
+                    {thumb ? (
+                      <InlineStack gap="100" blockAlign="center" wrap={false}>
+                        <Thumbnail source={thumb} alt="" size="small" />
+                        {photoCount > 1 ? (
+                          <Text as="span" tone="subdued" variant="bodySm">
+                            +{photoCount - 1}
+                          </Text>
                         ) : null}
                       </InlineStack>
-                      <Stars rating={review.rating} />
-                      <p className="reviewloom-review-excerpt">{review.body}</p>
-                      {review.images?.length ? (
-                        <div className="reviewloom-row-photos">
-                          {review.images.slice(0, 4).map((image) => (
-                            <img
-                              key={image.id || image.url}
-                              src={image.url}
-                              alt=""
-                              width="40"
-                              height="40"
-                              loading="lazy"
-                            />
-                          ))}
-                        </div>
-                      ) : null}
-                      <Text as="p" tone="subdued">
-                        {review.reviewer} ·{" "}
-                        {new Date(review.createdAt).toLocaleDateString(
-                          "en-US",
-                          {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                            timeZone: "UTC",
-                          },
-                        )}
+                    ) : (
+                      <Text as="span" tone="subdued">
+                        –
                       </Text>
-                    </div>
-                    <InlineStack gap="200">
-                      <Button onClick={() => setDetail(review.id)}>
-                        View details
-                      </Button>
-                      {review.status === "PENDING" ? (
-                        <Button
-                          variant="primary"
-                          disabled={busy}
-                          onClick={() =>
-                            submit("moderate", "APPROVED", [review.id])
-                          }
-                        >
-                          Publish
-                        </Button>
-                      ) : null}
-                    </InlineStack>
-                  </article>
-                ))}
-              </div>
-              <div className="reviewloom-pagination">
-                <Text as="p" tone="subdued">
-                  {(filters.page - 1) * PAGE_SIZE + 1}–
-                  {Math.min(filters.page * PAGE_SIZE, total)} of {total} reviews
-                </Text>
-                <Pagination
-                  hasPrevious={filters.page > 1}
-                  hasNext={filters.page * PAGE_SIZE < total}
-                  onPrevious={() => change("page", String(filters.page - 1))}
-                  onNext={() => change("page", String(filters.page + 1))}
-                />
-              </div>
-            </>
-          ) : (
-            <div className="reviewloom-empty">
-              <Text as="h2" variant="headingLg">
-                {allCount
-                  ? "No matching reviews"
-                  : "Your first review starts here"}
-              </Text>
-              <Text as="p" tone="subdued">
-                {allCount
-                  ? "Try another search or clear your filters."
-                  : "Import genuine customer feedback or send your first review request."}
-              </Text>
-              <Button
-                url={allCount ? undefined : "/app/collect-reviews"}
-                onClick={allCount ? () => setParams({}) : undefined}
-              >
-                {allCount ? "Clear filters" : "Collect your first review"}
-              </Button>
-            </div>
-          )}
+                    )}
+                  </IndexTable.Cell>
+                  <IndexTable.Cell>
+                    <Text as="span" tone="subdued">
+                      {formatDate(review.createdAt)}
+                    </Text>
+                  </IndexTable.Cell>
+                  <IndexTable.Cell>
+                    <Badge tone={statusInfo[review.status]?.[1]}>
+                      {statusInfo[review.status]?.[0] || review.status}
+                    </Badge>
+                  </IndexTable.Cell>
+                </IndexTable.Row>
+              );
+            })}
+          </IndexTable>
         </Card>
-        <Text as="p" tone="subdued">
-          Publish genuine feedback of every rating. Deleted reviews can be
-          recovered from trash for 30 days.
-        </Text>
+        <Box paddingBlockEnd="400">
+          <Text as="p" tone="subdued" alignment="center">
+            Publish genuine feedback of every rating. Deleted reviews can be
+            recovered from trash for 30 days.
+          </Text>
+        </Box>
       </BlockStack>
       <Modal
         open={Boolean(activeDetail)}
         onClose={() => setDetail(null)}
-        title="Review details"
+        title={activeDetail ? activeDetail.productName : "Review"}
+        primaryAction={
+          activeDetail && activeDetail.status !== "APPROVED"
+            ? {
+                content: "Publish",
+                loading: busy,
+                onAction: () =>
+                  submit("moderate", "APPROVED", [activeDetail.id]),
+              }
+            : undefined
+        }
+        secondaryActions={
+          activeDetail
+            ? [
+                activeDetail.status !== "REJECTED"
+                  ? {
+                      content: "Reject",
+                      disabled: busy,
+                      onAction: () =>
+                        submit("moderate", "REJECTED", [activeDetail.id]),
+                    }
+                  : null,
+                activeDetail.status !== "PENDING"
+                  ? {
+                      content: "Move to pending",
+                      disabled: busy,
+                      onAction: () =>
+                        submit("moderate", "PENDING", [activeDetail.id]),
+                    }
+                  : null,
+                {
+                  content: "Move to trash",
+                  destructive: true,
+                  disabled: busy,
+                  onAction: () => submit("delete", null, [activeDetail.id]),
+                },
+              ].filter(Boolean)
+            : undefined
+        }
       >
         {activeDetail ? (
           <Modal.Section>
             <BlockStack gap="400">
-              <InlineStack gap="200">
-                <Stars rating={activeDetail.rating} />
+              <InlineStack align="space-between" blockAlign="start">
+                <div className="reviewloom-cell-review">
+                  <Initial name={activeDetail.reviewer} />
+                  <div>
+                    <Text as="p" fontWeight="semibold">
+                      {activeDetail.reviewer}
+                    </Text>
+                    <Text as="p" tone="subdued" variant="bodySm">
+                      {formatDate(activeDetail.createdAt)} ·{" "}
+                      {activeDetail.source === "import"
+                        ? "Imported"
+                        : "Storefront"}
+                    </Text>
+                  </div>
+                </div>
                 <Badge tone={statusInfo[activeDetail.status]?.[1]}>
                   {statusInfo[activeDetail.status]?.[0]}
                 </Badge>
               </InlineStack>
-              <Text as="h2" variant="headingMd">
-                {activeDetail.productName}
-              </Text>
-              <Text as="p">{activeDetail.body}</Text>
-              <Text as="p" tone="subdued">
-                {activeDetail.reviewer}
+              <Stars rating={activeDetail.rating} size="lg" />
+              <Text as="p">
+                <span className="reviewloom-review-body">
+                  {activeDetail.body}
+                </span>
               </Text>
               <div className="reviewloom-photo-grid">
                 {[
@@ -525,59 +778,39 @@ export default function Reviews() {
                     </a>
                   ))}
               </div>
-              <InlineStack gap="200">
-                <Button
-                  disabled={busy}
-                  onClick={() =>
-                    submit("moderate", "APPROVED", [activeDetail.id])
-                  }
-                >
-                  Publish
-                </Button>
-                <Button
-                  disabled={busy}
-                  onClick={() =>
-                    submit("moderate", "REJECTED", [activeDetail.id])
-                  }
-                >
-                  Reject
-                </Button>
-                <Button
-                  disabled={busy}
-                  onClick={() =>
-                    submit("moderate", "PENDING", [activeDetail.id])
-                  }
-                >
-                  Move to pending
-                </Button>
-                <Button
-                  tone="critical"
-                  disabled={busy}
-                  onClick={() => submit("delete", null, [activeDetail.id])}
-                >
-                  Move to trash
-                </Button>
-              </InlineStack>
+              {activeDetail.discountCode ? (
+                <Text as="p" tone="subdued">
+                  Reward code given: {activeDetail.discountCode}
+                </Text>
+              ) : null}
+              <Divider />
               <Text as="h3" variant="headingSm">
                 Activity
               </Text>
-              <Text as="p" tone="subdued">
-                Submitted{" "}
-                {new Date(activeDetail.createdAt).toISOString().slice(0, 10)} ·{" "}
-                {activeDetail.source}
-              </Text>
-              {events
-                .filter((e) => e.reviewId === activeDetail.id)
-                .map((e) => (
-                  <Text key={e.id} as="p" tone="subdued">
-                    {e.action.replaceAll("_", " ")} ·{" "}
-                    {new Date(e.createdAt)
-                      .toISOString()
-                      .replace("T", " ")
-                      .slice(0, 16)}{" "}
-                    UTC
+              <ul className="reviewloom-timeline">
+                <li>
+                  <span>Submitted</span>
+                  <Text as="span" tone="subdued" variant="bodySm">
+                    {formatDate(activeDetail.createdAt, true)} UTC
                   </Text>
-                ))}
+                </li>
+                {events
+                  .filter((e) => e.reviewId === activeDetail.id)
+                  .slice()
+                  .reverse()
+                  .map((e) => (
+                    <li key={e.id}>
+                      <span>
+                        {(statusInfo[e.action]?.[0] ||
+                          e.action.replaceAll("_", " ").toLowerCase())
+                          .replace(/^./, (c) => c.toUpperCase())}
+                      </span>
+                      <Text as="span" tone="subdued" variant="bodySm">
+                        {formatDate(e.createdAt, true)} UTC
+                      </Text>
+                    </li>
+                  ))}
+              </ul>
             </BlockStack>
           </Modal.Section>
         ) : null}

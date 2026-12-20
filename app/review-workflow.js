@@ -1,5 +1,11 @@
 export const REVIEW_STATUSES = ["PENDING", "APPROVED", "REJECTED"];
 export const PAGE_SIZE = 20;
+export const INBOX_SORTS = {
+  "date desc": [{ createdAt: "desc" }, { id: "desc" }],
+  "date asc": [{ createdAt: "asc" }, { id: "asc" }],
+  "rating desc": [{ rating: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+  "rating asc": [{ rating: "asc" }, { createdAt: "desc" }, { id: "desc" }],
+};
 
 export function inboxQuery(searchParams) {
   const status = REVIEW_STATUSES.includes(searchParams.get("status"))
@@ -15,8 +21,12 @@ export function inboxQuery(searchParams) {
     10000,
     Math.max(1, Math.floor(Number(searchParams.get("page")) || 1)),
   );
+  const sort = Object.hasOwn(INBOX_SORTS, searchParams.get("sort"))
+    ? searchParams.get("sort")
+    : "date desc";
   return {
     status,
+    sort,
     q,
     product,
     rating:

@@ -54,3 +54,22 @@
 @media (max-width: 760px) { .reviewloom-search-form, .reviewloom-filter-grid { grid-template-columns: 1fr; } .reviewloom-inbox-row { flex-wrap: wrap; } .reviewloom-setup-step { grid-template-columns: minmax(0, 1fr); gap: 12px; } .reviewloom-setup-step > .Polaris-Badge { justify-self: start; } .reviewloom-review-copy { flex-basis: 75%; } .reviewloom-funnel { grid-template-columns: repeat(2, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 @media (max-width: 760px) { .reviewloom-shell { padding: 18px 0 40px; } .reviewloom-intro { align-items: start; flex-direction: column; } .reviewloom-metrics { grid-template-columns: 1fr; } .reviewloom-section-heading { align-items: start; flex-direction: column; } }
+/* Partial-fill stars used across the admin. */
+.reviewloom-stars { position: relative; display: inline-block; color: #e3e3e3; font-size: 14px; letter-spacing: 1px; line-height: 1; white-space: nowrap; }
+.reviewloom-stars__fill { position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); overflow: hidden; color: #f5a623; }
+.reviewloom-stars--lg { font-size: 20px; }
+.reviewloom-cell-review { display: flex; align-items: flex-start; gap: 12px; min-width: 260px; max-width: 440px; white-space: normal; }
+.reviewloom-cell-review .reviewloom-review-excerpt { margin: 2px 0 0; color: #616161; }
+.reviewloom-cell-product { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 220px; white-space: normal; }
+.reviewloom-review-body { white-space: pre-line; overflow-wrap: anywhere; }
+.reviewloom-dist { display: grid; gap: 6px; }
+.reviewloom-dist__row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 12px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.reviewloom-dist__row:hover, .reviewloom-dist__row.is-active { background: #f1f1f1; }
+.reviewloom-dist__row:focus-visible { outline: 2px solid #005bd3; outline-offset: 1px; }
+.reviewloom-dist__label { white-space: nowrap; font-weight: 550; }
+.reviewloom-dist__track { height: 10px; border-radius: 999px; background: #ebebeb; overflow: hidden; }
+.reviewloom-dist__track span { display: block; height: 100%; border-radius: 999px; background: #f5a623; }
+.reviewloom-dist__count { text-align: right; color: #616161; }
+.reviewloom-timeline { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 2px solid #ebebeb; display: grid; gap: 12px; }
+.reviewloom-timeline li { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.reviewloom-timeline li::before { content: ""; position: absolute; left: -22px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #8a8a8a; }
