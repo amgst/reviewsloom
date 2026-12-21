@@ -77,7 +77,7 @@ export default function Index() {
       <div className="rl-wrap">
         <header className="rl-nav">
           <div className="rl-logo">
-            Review<span>Loom</span>
+            Trust<span>Loom</span>
           </div>
           <a href="/privacy">Privacy policy</a>
         </header>
