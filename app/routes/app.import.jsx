@@ -14,6 +14,7 @@ import {
   Box,
   Button,
   Card,
+  Checkbox,
   DataTable,
   Divider,
   DropZone,
@@ -77,9 +78,11 @@ export const action = async ({ request }) => {
       { errors: ["Your CSV changed. Preview it again before importing."] },
       { status: 400 },
     );
+  const publish = formData.get("publish") === "true";
   const result = await prisma.review.createMany({
     data: rows.map((row) => ({
       ...row,
+      status: publish ? "APPROVED" : "PENDING",
       shop: session.shop,
       importKey: createHash("sha256")
         .update(
@@ -97,6 +100,7 @@ export const action = async ({ request }) => {
   });
   return json({
     imported: result.count,
+    published: publish,
     duplicates: rows.length - result.count,
     skippedCount: skipped.length,
     errors: [],
@@ -176,6 +180,7 @@ export default function Import() {
     setPreviewText(null);
   };
   const [sourceKey, setSourceKey] = useState("template");
+  const [publishNow, setPublishNow] = useState(false);
   const source = SOURCES.find((item) => item.value === sourceKey);
   const chooseFile = async (file) => {
     if (!file) return;
@@ -231,8 +236,9 @@ export default function Import() {
                     </Text>
                     <Text as="p" tone="subdued">
                       Bring over up to 500 genuine reviews at a time. They
-                      arrive as Pending so you can check them before they go
-                      live, and reviews you already imported are skipped.
+                      arrive as Pending so you can check them first, unless you
+                      choose to publish them right away. Reviews you already
+                      imported are skipped.
                     </Text>
                   </BlockStack>
                   <Select
@@ -357,6 +363,12 @@ export default function Import() {
                             : undefined
                         }
                       />
+                      <Checkbox
+                        label="Publish imported reviews right away"
+                        helpText="Leave this off to check each review in Reviews before it goes live."
+                        checked={publishNow}
+                        onChange={setPublishNow}
+                      />
                       <InlineStack>
                         <Button
                           disabled={navigation.state !== "idle"}
@@ -366,6 +378,7 @@ export default function Import() {
                                 csv,
                                 digest: actionData.digest,
                                 intent: "import",
+                                publish: publishNow ? "true" : "false",
                               },
                               {
                                 method: "post",
@@ -385,8 +398,10 @@ export default function Import() {
                     <Banner tone="success">
                       <p>
                         Imported {actionData.imported} review
-                        {actionData.imported === 1 ? "" : "s"}. They're waiting
-                        in Reviews as Pending.
+                        {actionData.imported === 1 ? "" : "s"}.
+                        {actionData.published
+                          ? " They're published on your store."
+                          : " They're waiting in Reviews as Pending."}
                         {actionData.duplicates
                           ? ` ${actionData.duplicates} already imported earlier were skipped.`
                           : ""}

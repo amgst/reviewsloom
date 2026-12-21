@@ -125,14 +125,20 @@
     });
   };
   const setFilter = (value) => { state.star = value; state.page = 1; if (filterField) filterField.value = value; load(); };
+  // Only the newest load may draw: a filter or page click cancels the one before,
+  // so a slow earlier response can't replace newer results.
+  let currentLoad = null;
   const load = () => {
     const params = new URLSearchParams({ product_id: productId, sort: state.sort, page: state.page });
     if (state.star) params.set('star', state.star);
+    if (currentLoad) currentLoad.abort();
     const controller = new AbortController();
+    currentLoad = controller;
     const timeout = setTimeout(() => controller.abort(), 8000);
     fetch(`/apps/reviewloom/reviews?${params.toString()}`, { signal: controller.signal })
       .then((response) => { if (!response.ok) throw new Error('bad response'); return response.json(); })
       .then((data) => {
+        if (currentLoad !== controller) return;
         const settings = data.settings || {};
         outlineStars = settings.starStyle === 'outline';
         if (settings.accentColor) root.style.setProperty('--rl-accent', settings.accentColor);
@@ -158,7 +164,7 @@
         renderPagination(data);
         bindVotes();
       })
-      .catch(() => { list.innerHTML = '<div class="rl-empty">Reviews are temporarily unavailable. Please refresh the page.</div>'; })
+      .catch(() => { if (currentLoad !== controller) return; list.innerHTML = '<div class="rl-empty">Reviews are temporarily unavailable. Please refresh the page.</div>'; })
       .finally(() => clearTimeout(timeout));
   };
 

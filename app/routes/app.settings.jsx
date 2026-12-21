@@ -241,8 +241,9 @@ export default function Settings() {
                       Automatic publishing
                     </Text>
                     <Text as="p" tone="subdued">
-                      Eligible pending reviews publish after 14 days during the
-                      next scheduled check or widget visit. Publish genuine
+                      Eligible pending reviews publish once they're 14 days old,
+                      in the daily check or when you open Dashboard or Reviews.
+                      Publish genuine
                       feedback of every rating; use moderation for spam and
                       inappropriate content.
                     </Text>
