@@ -22,6 +22,12 @@ import {
 // These caps bound what a script can collect by posting junk reviews.
 const REWARDS_PER_VISITOR_PER_DAY = 1;
 const REWARDS_PER_STORE_PER_DAY = 20;
+// Very short or repeated text is the cheapest thing for a script to post, so it
+// can still be saved as a review but never earns a reward.
+const REWARD_MIN_BODY_LENGTH = 10;
+// Helpful votes drive the default sort. A store-wide daily cap stops a script
+// that rotates visitor tokens from pushing one review to the top.
+const VOTES_PER_STORE_PER_DAY = 500;
 
 const SORTS = {
   relevance: [{ helpfulCount: "desc" }, { createdAt: "desc" }],
@@ -114,9 +120,9 @@ export const loader = async ({ request }) => {
         totalPages: Math.max(1, Math.ceil(filteredCount / limit)),
         sort,
         star,
-        reviews: reviews.map((review) => ({
+        reviews: reviews.map(({ imageUrl, ...review }) => ({
           ...review,
-          images: [review.imageUrl, ...review.images.map((i) => i.url)].filter(
+          images: [imageUrl, ...review.images.map((i) => i.url)].filter(
             (u) => u && httpsUrl(u),
           ),
         })),
@@ -139,6 +145,25 @@ export const loader = async ({ request }) => {
   }
 };
 
+// Returns why a saved review can't earn a reward, or null when it can.
+async function rewardTextProblem(shop, reviewId, body) {
+  const text = body.replace(/\s+/g, " ").trim();
+  if (text.length < REWARD_MIN_BODY_LENGTH)
+    return `Your review was saved. Reviews need at least ${REWARD_MIN_BODY_LENGTH} characters to earn a reward.`;
+  const duplicate = await prisma.review.findFirst({
+    where: {
+      shop,
+      id: { not: reviewId },
+      body,
+      createdAt: { gte: new Date(Date.now() - 7 * 86400000) },
+    },
+    select: { id: true },
+  });
+  return duplicate
+    ? "Your review was saved. Reviews that repeat another review's text don't earn a reward."
+    : null;
+}
+
 export const action = async ({ request }) => {
   try {
     const { shop, settings } = await storefrontContext(request);
@@ -149,6 +174,12 @@ export const action = async ({ request }) => {
       return json({ error: "A product is required." }, { status: 400 });
     if (data.get("intent") === "vote") {
       await limitStorefront(request, shop, "vote", 60, data);
+      await limitShopAction(
+        shop,
+        "votes",
+        VOTES_PER_STORE_PER_DAY,
+        "This store has reached today's limit for helpful votes. Please try again tomorrow.",
+      );
       const reviewId = textField(data, "review_id", 100, true);
       const vote = data.get("vote");
       if (!["up", "down"].includes(vote))
@@ -242,8 +273,11 @@ export const action = async ({ request }) => {
     }
     let discountCode = null;
     let discountWarning = null;
+    const rewardText =
+      percent > 0 ? await rewardTextProblem(shop, review.id, body) : null;
     const rewardAllowed =
       percent > 0 &&
+      !rewardText &&
       (await takeDailyAllowance(
         `reward:${visitorKey(request, shop, data)}`,
         REWARDS_PER_VISITOR_PER_DAY,
@@ -254,8 +288,9 @@ export const action = async ({ request }) => {
           )
         : null;
     if (percent > 0 && !rewardAllowed)
-      discountWarning =
-        rewardAllowed === null
+      discountWarning = rewardText
+        ? rewardText
+        : rewardAllowed === null
           ? "Your review was saved. You've already received a review reward today."
           : "Your review was saved. This store has given out all of today's review rewards.";
     if (rewardAllowed) {

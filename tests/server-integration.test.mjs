@@ -212,6 +212,7 @@ for (const scenario of [
           writes++;
           return { id: "reward-review", status: "PENDING" };
         },
+        findFirst: async () => null,
         update: async () => {
           if (scenario === "association-failure")
             throw new Error("Database unavailable");
@@ -856,6 +857,76 @@ test("reviewer rewards stop at the daily cap but the review is still saved", asy
         created++;
         return { id: "capped", status: "PENDING" };
       },
+      findFirst: async () => null,
+    },
+  };
+  globalThis.__reviewloomTest.authenticate = {
+    public: {
+      appProxy: async () => ({ session: { shop: "one.myshopify.com" } }),
+    },
+  };
+  globalThis.__reviewloomTest.unauthenticated = {
+    admin: async () => ({
+      admin: {
+        graphql: async (query, { variables }) => {
+          if (query.includes("ReviewableProduct"))
+            return Response.json({
+              data: {
+                product: {
+                  id: variables.id,
+                  status: "ACTIVE",
+                  onlineStoreUrl: "https://one.myshopify.com/products/shirt",
+                },
+              },
+            });
+          discounts++;
+          return Response.json({});
+        },
+      },
+    }),
+  };
+  const api = await moduleUnderTest("app/routes/api.reviews.jsx", "reward-cap");
+  const response = await api.action({
+    request: new Request(
+      "https://app.test/api/reviews?shop=one.myshopify.com&product_id=123",
+      {
+        method: "POST",
+        body: new URLSearchParams({
+          reviewer: "Alex",
+          rating: "4",
+          body: "Second review today",
+        }),
+      },
+    ),
+  });
+  assert.equal(response.status, 201);
+  const result = await response.json();
+  assert.equal(created, 1);
+  assert.equal(discounts, 0);
+  assert.equal(result.discountCode, null);
+  assert.ok(result.discountWarning.includes("already received"));
+});
+
+test("reviews that repeat another review's text are saved but earn no reward", async () => {
+  let created = 0;
+  let discounts = 0;
+  globalThis.__reviewloomTest.db = {
+    reviewSettings: {
+      findUnique: async () => ({
+        reviewFormOn: true,
+        reviewDiscountPercent: "10",
+      }),
+    },
+    storefrontRateLimit: { upsert: async () => ({ count: 1 }) },
+    review: {
+      create: async () => {
+        created++;
+        return { id: "copy", status: "PENDING" };
+      },
+      findFirst: async ({ where }) =>
+        where.body === "Great product, would buy again"
+          ? { id: "older" }
+          : null,
     },
   };
   globalThis.__reviewloomTest.authenticate = {
@@ -885,7 +956,7 @@ test("reviewer rewards stop at the daily cap but the review is still saved", asy
   };
   const api = await moduleUnderTest(
     "app/routes/api.reviews.jsx",
-    "reward-cap",
+    "reward-copy",
   );
   const response = await api.action({
     request: new Request(
@@ -893,17 +964,79 @@ test("reviewer rewards stop at the daily cap but the review is still saved", asy
       {
         method: "POST",
         body: new URLSearchParams({
-          reviewer: "Alex",
-          rating: "4",
-          body: "Second review today",
+          reviewer: "Sam",
+          rating: "5",
+          body: "Great product, would buy again",
         }),
       },
     ),
   });
   assert.equal(response.status, 201);
-  const result = await response.json();
   assert.equal(created, 1);
   assert.equal(discounts, 0);
+  const result = await response.json();
   assert.equal(result.discountCode, null);
-  assert.ok(result.discountWarning.includes("already received"));
+  assert.match(result.discountWarning, /repeat another review/);
+});
+
+test("helpful votes stop at the store's daily cap", async () => {
+  let votes = 0;
+  globalThis.__reviewloomTest.db = {
+    reviewSettings: { findUnique: async () => ({ reviewFormOn: true }) },
+    storefrontRateLimit: {
+      upsert: async ({ where }) => ({
+        count: where.key.includes(":votes:") ? 501 : 1,
+      }),
+    },
+    review: { findFirst: async () => ({ id: "r1" }) },
+    $transaction: async () => {
+      votes++;
+      return { helpfulCount: 1, notHelpfulCount: 0 };
+    },
+  };
+  globalThis.__reviewloomTest.authenticate = {
+    public: {
+      appProxy: async () => ({ session: { shop: "one.myshopify.com" } }),
+    },
+  };
+  const api = await moduleUnderTest("app/routes/api.reviews.jsx", "vote-cap");
+  const response = await api.action({
+    request: new Request(
+      "https://app.test/api/reviews?shop=one.myshopify.com&product_id=123",
+      {
+        method: "POST",
+        body: new URLSearchParams({
+          intent: "vote",
+          review_id: "r1",
+          vote: "up",
+          visitor: "abcdefghijklmnop1234",
+        }),
+      },
+    ),
+  });
+  assert.equal(response.status, 429);
+  assert.equal(votes, 0);
+});
+
+test("questions reject a non-numeric product id", async () => {
+  globalThis.__reviewloomTest.db = {
+    reviewSettings: { findUnique: async () => ({ reviewFormOn: true }) },
+    question: {
+      findMany: async () => {
+        throw new Error("should not query");
+      },
+    },
+  };
+  globalThis.__reviewloomTest.authenticate = {
+    public: {
+      appProxy: async () => ({ session: { shop: "one.myshopify.com" } }),
+    },
+  };
+  const api = await moduleUnderTest("app/routes/api.questions.jsx", "q-id");
+  const response = await api.loader({
+    request: new Request(
+      "https://app.test/api/questions?shop=one.myshopify.com&product_id=abc",
+    ),
+  });
+  assert.equal(response.status, 400);
 });

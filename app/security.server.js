@@ -85,7 +85,12 @@ export async function takeDailyAllowance(key, max) {
 
 // A shared budget prevents rotating visitor addresses from causing unbounded
 // Shopify file/discount creation for one merchant. Limits are per UTC day.
-export async function limitShopAction(shop, action, max = 100) {
+export async function limitShopAction(
+  shop,
+  action,
+  max = 100,
+  message = "This store's daily review submission limit has been reached. Please try again tomorrow.",
+) {
   const day = Math.floor(Date.now() / 86400000);
   const key = `shop:${shop}:${action}:${day}`;
   const row = await prisma.storefrontRateLimit.upsert({
@@ -96,8 +101,7 @@ export async function limitShopAction(shop, action, max = 100) {
   if (row.count > max)
     throw new Response(
       JSON.stringify({
-        error:
-          "This store's daily review submission limit has been reached. Please try again tomorrow.",
+        error: message,
       }),
       {
         status: 429,
