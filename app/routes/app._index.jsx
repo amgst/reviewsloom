@@ -223,8 +223,8 @@ export default function Dashboard() {
                 </BlockStack>
               ) : (
                 <Text as="p" tone="subdued">
-                  No reviews yet. Share a review link or import reviews you
-                  already have.
+                  No reviews yet. Add the review widget to your theme, or import
+                  reviews you already have.
                 </Text>
               )}
             </BlockStack>
@@ -286,11 +286,11 @@ export default function Dashboard() {
                 </Text>
                 <BlockStack gap="200">
                   <Button
-                    url="/app/settings#collect-reviews"
+                    url="/app/settings#review-discount"
                     fullWidth
                     textAlign="start"
                   >
-                    Share a review link
+                    Reward reviewers
                   </Button>
                   <Button url="/app/import" fullWidth textAlign="start">
                     Import reviews

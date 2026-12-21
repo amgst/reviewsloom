@@ -7,10 +7,13 @@ import {
   useNavigation,
 } from "@remix-run/react";
 import {
+  Badge,
   BlockStack,
+  Box,
   Button,
   Card,
   Checkbox,
+  InlineGrid,
   InlineStack,
   Layout,
   Page,
@@ -58,24 +61,29 @@ export const action = async ({ request }) => {
   return json({ saved: true });
 };
 
-function CollectOption({ title, description, action, url }) {
+function CollectTile({ title, status, tone, description, children }) {
   return (
-    <InlineStack
-      align="space-between"
-      blockAlign="center"
-      gap="400"
-      wrap={false}
+    <Box
+      borderWidth="025"
+      borderColor="border"
+      borderRadius="300"
+      padding="400"
     >
-      <BlockStack gap="100">
-        <Text as="h3" variant="headingMd">
-          {title}
-        </Text>
+      <BlockStack gap="300">
+        <InlineStack align="space-between" blockAlign="center" gap="200">
+          <Text as="h3" variant="headingMd">
+            {title}
+          </Text>
+          {status ? <Badge tone={tone}>{status}</Badge> : null}
+        </InlineStack>
         <Text as="p" tone="subdued">
           {description}
         </Text>
+        <InlineStack gap="200" blockAlign="center">
+          {children}
+        </InlineStack>
       </BlockStack>
-      <Button url={url}>{action}</Button>
-    </InlineStack>
+    </Box>
   );
 }
 
@@ -90,6 +98,7 @@ export default function Settings() {
   const [autoPublishThreshold, setAutoPublishThreshold] = useState(
     settings.autoPublishThreshold || "disabled",
   );
+  const discountOn = ["10", "20"].includes(settings.reviewDiscountPercent);
   const [reviewDiscountPercent, setReviewDiscountPercent] = useState(
     settings.reviewDiscountPercent || "none",
   );
@@ -119,28 +128,44 @@ export default function Settings() {
                       Collect reviews
                     </Text>
                     <Text as="p" tone="subdued">
-                      Proactively collect and motivate customers to leave
-                      reviews.
+                      Ways to get more reviews from your customers.
                     </Text>
                   </BlockStack>
-                  <CollectOption
-                    title="Import & export reviews"
-                    description="Import reviews you already have from other platforms, or export your current reviews, via CSV."
-                    action="Import / export"
-                    url="/app/import"
-                  />
-                  <CollectOption
-                    title="QR code generator"
-                    description="Generate product-specific QR codes and make reviewing easier than ever."
-                    action="Set up"
-                    url="/app/qr-code"
-                  />
-                  <CollectOption
-                    title="Discount for reviewers"
-                    description="Incentivize customers to leave more reviews and make more purchases with a discount."
-                    action="Set up"
-                    url="#review-discount"
-                  />
+                  <InlineGrid columns={{ xs: 1, md: 3 }} gap="400">
+                    <CollectTile
+                      title="Review form"
+                      status={settings.reviewFormOn ? "On" : "Paused"}
+                      tone={settings.reviewFormOn ? "success" : "attention"}
+                      description="Shoppers leave a rating, text and photos right on your product pages."
+                    >
+                      <Button url="#review-collection">
+                        {settings.reviewFormOn ? "Manage" : "Turn on"}
+                      </Button>
+                    </CollectTile>
+                    <CollectTile
+                      title="Reward reviewers"
+                      status={
+                        discountOn
+                          ? `${settings.reviewDiscountPercent}% off`
+                          : "Off"
+                      }
+                      tone={discountOn ? "success" : undefined}
+                      description="Thank each reviewer with a one-time discount code for their next order."
+                    >
+                      <Button url="#review-discount">
+                        {discountOn ? "Change" : "Turn on"}
+                      </Button>
+                    </CollectTile>
+                    <CollectTile
+                      title="Import reviews"
+                      description="Bring reviews over from Judge.me, Loox, Yotpo, Shopify Product Reviews or a CSV file."
+                    >
+                      <Button url="/app/import">Import</Button>
+                      <Button variant="plain" url="/app/export">
+                        Export
+                      </Button>
+                    </CollectTile>
+                  </InlineGrid>
                 </BlockStack>
               </Card>
             </div>
@@ -258,6 +283,7 @@ export default function Settings() {
                     </BlockStack>
                   </BlockStack>
                 </Card>
+                <div id="review-collection" />
                 <Card>
                   <BlockStack gap="400">
                     <Text as="h2" variant="headingLg">

@@ -383,7 +383,7 @@ export default function Reviews() {
                 <p>
                   {allCount
                     ? "Try another search, or clear the filters."
-                    : "Share a review link with customers or import reviews you already have."}
+                    : "Add the review widget to your theme, or import reviews you already have."}
                 </p>
               </EmptyState>
             }

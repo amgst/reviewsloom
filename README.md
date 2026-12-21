@@ -12,7 +12,8 @@ helpful. Merchants moderate everything from the Shopify admin.
 - Moderation: approve, reject, trash with a 30-day recycle bin, and optional
   automatic publishing by star rating.
 - Reviewer rewards: an optional one-time 10% or 20% discount code.
-- CSV import and export, product QR codes and an analytics dashboard.
+- CSV import (including Judge.me, Loox, Yotpo and Shopify Product Reviews
+  exports), CSV export and an analytics dashboard.
 - No customer email addresses are collected or stored.
 
 ## Stack
