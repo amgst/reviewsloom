@@ -1,7 +1,7 @@
 import { redirect } from "@remix-run/node";
 
 export const meta = () => [
-  { title: "ReviewLoom â€“ Product reviews for Shopify" },
+  { title: "ReviewLoom: product reviews for Shopify" },
   {
     name: "description",
     content:
