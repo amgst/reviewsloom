@@ -40,6 +40,8 @@ cron calls `/internal/jobs` once a day (needs `CRON_SECRET`) for scheduled
 publishing, trash purging and cleanup. Theme extension changes are released
 separately with `npm run deploy`.
 
+The product roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
+
 Release steps, monitoring, recovery and storefront QA are in
 [the operations guide](docs/OPERATIONS.md). The latest security review is in
 [docs/SECURITY_AUDIT_2026-10-29.md](docs/SECURITY_AUDIT_2026-10-29.md).
