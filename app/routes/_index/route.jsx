@@ -84,7 +84,7 @@ export default function Index() {
 
         <section className="rl-hero">
           <div className="rl-stars" aria-hidden="true">
-            â˜…â˜…â˜…â˜…â˜…
+            ★★★★★
           </div>
           <h1>Product reviews that build shopper trust</h1>
           <p>

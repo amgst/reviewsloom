@@ -1,5 +1,5 @@
 // Public privacy policy page, linked from the App Store listing.
-import { SUPPORT_EMAIL as CONTACT_EMAIL } from "../support";
+import { SUPPORT_EMAIL as CONTACT_EMAIL, hasSupportEmail } from "../support";
 const LAST_UPDATED = "October 29, 2026";
 
 export const meta = () => [{ title: "TrustLoom Privacy Policy" }];
@@ -159,8 +159,14 @@ export default function Privacy() {
 
       <h2 style={styles.h2}>Contact</h2>
       <p>
-        Questions about this policy? Email us at{" "}
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        Questions about this policy?{" "}
+        {hasSupportEmail() ? (
+          <>
+            Email us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          </>
+        ) : (
+          "Contact us through the support link on TrustLoom's Shopify App Store listing."
+        )}
       </p>
     </main>
   );
