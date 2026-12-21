@@ -1,5 +1,5 @@
 // Public privacy policy page, linked from the App Store listing.
-const CONTACT_EMAIL = "REPLACE_WITH_SUPPORT_EMAIL";
+import { SUPPORT_EMAIL as CONTACT_EMAIL } from "../support";
 const LAST_UPDATED = "October 29, 2026";
 
 export const meta = () => [{ title: "TrustLoom Privacy Policy" }];

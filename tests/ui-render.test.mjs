@@ -90,12 +90,23 @@ const fixtures = {
     },
   },
 };
-fixtures.reviewsConnected = {
-  ...fixtures.reviews,
+fixtures.dashboard = {
+  settings,
+  shop: "preview.myshopify.com",
+  counts: { PENDING: 1 },
+  average: null,
+  distribution: [5, 4, 3, 2, 1].map((stars) => ({ stars, count: 0 })),
+  recent: 1,
+  withPhotos: 0,
+  latest: [review],
+  openQuestions: 2,
+};
+fixtures.dashboardConnected = {
+  ...fixtures.dashboard,
   settings: { ...settings, widgetSeenAt: "2026-10-29T08:00:00Z" },
 };
-fixtures.reviewsComplete = {
-  ...fixtures.reviews,
+fixtures.dashboardComplete = {
+  ...fixtures.dashboard,
   settings: {
     ...settings,
     widgetSeenAt: "2026-10-29T08:00:00Z",
@@ -108,7 +119,7 @@ for (const [name, fixture] of Object.entries(fixtures)) {
     const outfile = path.resolve(`.cache/previews/${name}.mjs`);
     await build({
       entryPoints: [
-        `app/routes/app.${name.startsWith("reviews") ? "_index" : name}.jsx`,
+        `app/routes/app.${name.startsWith("dashboard") ? "_index" : name}.jsx`,
       ],
       outfile,
       bundle: true,
@@ -137,7 +148,7 @@ for (const [name, fixture] of Object.entries(fixtures)) {
               ({ path: id }) => ({
                 contents:
                   id === "remix"
-                    ? `import React from "react"; export const useLoaderData = () => globalThis.__reviewloomPreviewData; export const useFetcher = () => ({ state: "idle", Form: (props) => React.createElement("form", props), submit() {} }); export const useNavigation = () => ({state:"idle"}); export const useActionData = () => null; export const useSubmit = () => () => {}; export const useSearchParams = () => [new URLSearchParams(), () => {}]; export const Form = (props) => React.createElement("form", props);`
+                    ? `import React from "react"; export const useLoaderData = () => globalThis.__reviewloomPreviewData; export const useFetcher = () => ({ state: "idle", Form: (props) => React.createElement("form", props), submit() {} }); export const useNavigation = () => ({state:"idle"}); export const useActionData = () => null; export const useSubmit = () => () => {}; export const useSearchParams = () => [new URLSearchParams(), () => {}]; export const Form = (props) => React.createElement("form", props); export const Link = ({ to, ...props }) => React.createElement("a", { ...props, href: to });`
                     : id === "bridge"
                       ? "export const TitleBar = () => null;"
                       : "export default {}; export const authenticate = {}; export const boundedFormData = async () => new FormData(); export const autoPublishEligibleReviews = async () => {}; export const reviewFileIds = async () => []; export const deleteReviewFiles = async () => {};",
@@ -153,18 +164,24 @@ for (const [name, fixture] of Object.entries(fixtures)) {
     );
     assert.ok(markup.includes("Polaris-Page"));
     assert.ok(!markup.includes("NaN"));
-    if (name.startsWith("reviews")) {
+    if (name.startsWith("dashboard")) {
       assert.equal(
         (markup.match(/aria-expanded="true"/g) || []).length,
-        name === "reviewsComplete" ? 0 : 1,
+        name === "dashboardComplete" ? 0 : 1,
       );
+      assert.ok(markup.includes("Latest reviews"));
+      assert.ok(markup.includes("2 questions waiting for an answer"));
+    }
+    if (name === "reviews") {
+      assert.ok(markup.includes("Alex Morgan"));
+      assert.ok(!markup.includes("Rating breakdown"));
       assert.ok(!markup.includes("signed storefront widget request"));
     }
-    if (name === "reviewsConnected") {
+    if (name === "dashboardConnected") {
       assert.ok(markup.includes("2 of 3 complete"));
       assert.ok(markup.includes("Widget connected"));
     }
-    if (name === "reviewsComplete") {
+    if (name === "dashboardComplete") {
       assert.ok(markup.includes("3 of 3 complete"));
       assert.ok(markup.includes("Finish setup"));
     }
