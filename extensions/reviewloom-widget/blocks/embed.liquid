@@ -1,5 +1,5 @@
 {% if request.page_type == 'product' and product %}
-<section class="rl rl-reviews" id="reviewloom-reviews" data-product-id="{{ product.id }}" {{ block.shopify_attributes }}>
+<section class="rl rl-reviews" id="reviewloom-reviews" data-reviewloom-embed data-product-id="{{ product.id }}" {{ block.shopify_attributes }}>
   <div class="rl-head">
     <div><h2>{{ block.settings.heading }}</h2><div class="rl-head__meta" data-reviewloom-summary><span class="rl-muted">Loading reviews…</span></div></div>
     {% if block.settings.show_form %}<button class="rl-btn" type="button" data-reviewloom-open>Write a review</button>{% endif %}
@@ -30,6 +30,9 @@
 <script>
 (() => {
   const root = document.currentScript.previousElementSibling;
+  // The auto-embed is a fallback: if the product page already has a TrustLoom
+  // reviews block, show only that one instead of the same reviews twice.
+  if (document.querySelector('.rl-reviews:not([data-reviewloom-embed])')) { root.remove(); return; }
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   if ({{ block.settings.position | json }} === 'after_selector') {
     let anchor = null;

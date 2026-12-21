@@ -84,10 +84,9 @@ export function ThemeSetupGuide({
           </Text>
           <Text as="p">
             For a theme without app block support, open App embeds in the theme
-            editor, turn on TrustLoom auto-embed, and click Save. Reviews
-            appear at the end of product pages by default. Use either this embed
-            or the All product reviews block on a product page to avoid
-            duplicate widgets.
+            editor, turn on TrustLoom auto-embed, and click Save. Reviews appear
+            at the end of product pages by default. If a product page also has
+            the All product reviews block, only the block is shown.
           </Text>
           <Button
             url={`https://${shop}/admin/themes/current/editor?context=apps&template=product`}
