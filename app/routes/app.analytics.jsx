@@ -147,8 +147,7 @@ export const loader = async ({ request }) => {
   });
 };
 
-const percent = (part, whole) =>
-  whole ? Math.round((part / whole) * 100) : 0;
+const percent = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
 const formatDay = (day, withYear = false) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
@@ -176,8 +175,7 @@ function Stars({ rating }) {
 
 function Trend({ delta, suffix = "%" }) {
   if (delta === null || Number.isNaN(delta)) return null;
-  const rounded =
-    suffix === "%" ? Math.round(delta) : Number(delta.toFixed(1));
+  const rounded = suffix === "%" ? Math.round(delta) : Number(delta.toFixed(1));
   return (
     <Badge
       tone={rounded > 0 ? "success" : rounded < 0 ? "critical" : undefined}
@@ -243,7 +241,10 @@ function Split({ rows }) {
             blockAlign="center"
             wrap={false}
           >
-            <span className="reviewloom-dot" style={{ background: row.color }} />
+            <span
+              className="reviewloom-dot"
+              style={{ background: row.color }}
+            />
             <Text as="span" variant="bodySm">
               {row.label}
             </Text>
@@ -295,6 +296,7 @@ export default function Analytics() {
         ? `${Math.max(1, Math.round(questions.hours))} h`
         : `${Math.round(questions.hours / 24)} d`;
 
+  const activeBuckets = daily.filter((d) => d.count > 0).reverse();
   return (
     <Page
       title="Analytics"
@@ -418,20 +420,31 @@ export default function Analytics() {
               </Text>
             </InlineStack>
             <details className="reviewloom-details">
-              <summary>Show the numbers</summary>
-              <DataTable
-                columnContentTypes={["text", "numeric", "numeric"]}
-                headings={[
-                  bucketDays === 7 ? "Week of (UTC)" : "Date (UTC)",
-                  "Reviews",
-                  "Average rating",
-                ]}
-                rows={daily.map((d) => [
-                  formatDay(d.day, true),
-                  d.count,
-                  d.average ? d.average.toFixed(1) : "–",
-                ])}
-              />
+              <summary>
+                {bucketDays === 7
+                  ? "See weekly breakdown"
+                  : "See daily breakdown"}
+              </summary>
+              {activeBuckets.length ? (
+                <DataTable
+                  columnContentTypes={["text", "numeric", "numeric"]}
+                  headings={[
+                    bucketDays === 7 ? "Week of" : "Date",
+                    "Reviews",
+                    "Average rating",
+                  ]}
+                  rows={activeBuckets.map((d) => [
+                    formatDay(d.day, true),
+                    d.count,
+                    d.average ? d.average.toFixed(1) : "–",
+                  ])}
+                  footerContent={`Newest first. ${bucketDays === 7 ? "Weeks" : "Days"} with no reviews are left out. Dates are in UTC.`}
+                />
+              ) : (
+                <Text as="p" tone="subdued">
+                  No reviews in this period.
+                </Text>
+              )}
             </details>
           </BlockStack>
         </Card>
