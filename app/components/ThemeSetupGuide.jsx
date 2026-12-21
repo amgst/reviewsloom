@@ -60,7 +60,6 @@ export function ThemeSetupGuide({
         <Button url={editor.toString()} target="_blank" variant="primary">
           Add reviews to theme
         </Button>
-        <Button url="/app/settings">Customize appearance</Button>
         {!detailed ? <Button url="/app/help">View setup guide</Button> : null}
       </InlineStack>
       <Text as="p" tone="subdued">
