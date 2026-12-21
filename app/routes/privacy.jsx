@@ -2,7 +2,7 @@
 const CONTACT_EMAIL = "REPLACE_WITH_SUPPORT_EMAIL";
 const LAST_UPDATED = "October 29, 2026";
 
-export const meta = () => [{ title: "ReviewLoom Privacy Policy" }];
+export const meta = () => [{ title: "TrustLoom Privacy Policy" }];
 
 const styles = {
   page: {
@@ -20,11 +20,11 @@ const styles = {
 export default function Privacy() {
   return (
     <main style={styles.page}>
-      <h1>ReviewLoom Privacy Policy</h1>
+      <h1>TrustLoom Privacy Policy</h1>
       <p>Last updated: {LAST_UPDATED}</p>
 
       <p>
-        ReviewLoom ("the App") helps Shopify merchants collect and display
+        TrustLoom ("the App") helps Shopify merchants collect and display
         product reviews and questions. This policy describes what personal
         information the App collects, how it is used, and how it is shared when
         a merchant installs the App.

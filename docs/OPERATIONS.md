@@ -1,4 +1,4 @@
-# ReviewLoom release and operations guide
+# TrustLoom release and operations guide
 
 ## Release: remove customer email workflows
 

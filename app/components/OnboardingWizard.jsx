@@ -54,7 +54,7 @@ export function OnboardingWizard({ settings, shop, apiKey, reviewCount }) {
             <Text as="h2" variant="headingLg">
               {completed === 3
                 ? "You're ready to collect reviews"
-                : "Set up ReviewLoom"}
+                : "Set up TrustLoom"}
             </Text>
             <Text as="p" tone="subdued">
               {completed === 3

@@ -1,7 +1,7 @@
 import { redirect } from "@remix-run/node";
 
 export const meta = () => [
-  { title: "ReviewLoom: product reviews for Shopify" },
+  { title: "TrustLoom: product reviews for Shopify" },
   {
     name: "description",
     content:
@@ -92,7 +92,7 @@ export default function Index() {
             leave them, and show them across your Shopify store.
           </p>
           <div className="rl-note">
-            Install ReviewLoom from the Shopify App Store
+            Install TrustLoom from the Shopify App Store
           </div>
         </section>
 
@@ -106,7 +106,7 @@ export default function Index() {
         </section>
 
         <footer className="rl-foot">
-          <span>Â© {new Date().getFullYear()} ReviewLoom</span>
+          <span>© {new Date().getFullYear()} TrustLoom</span>
           <a href="/privacy">Privacy policy</a>
         </footer>
       </div>

@@ -105,7 +105,7 @@ export default function Settings() {
   return (
     <Page
       title="Settings"
-      subtitle="Make ReviewLoom feel at home in your store."
+      subtitle="Make TrustLoom feel at home in your store."
     >
       <TitleBar title="Settings" />
       <Layout>
@@ -388,7 +388,7 @@ export default function Settings() {
           <Card>
             <BlockStack gap="300">
               <Text as="h2" variant="headingMd">
-                Reviewloom widget
+                TrustLoom widget
               </Text>
               <Text as="p" tone="subdued">
                 Live style preview · sample content
@@ -445,7 +445,7 @@ export default function Settings() {
                 )}
               </div>
               <Text as="p" tone="subdued">
-                Add the Reviewloom app block to your product template in the
+                Add the TrustLoom app block to your product template in the
                 theme editor.
               </Text>
             </BlockStack>
