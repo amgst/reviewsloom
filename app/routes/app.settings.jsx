@@ -44,14 +44,6 @@ export const action = async ({ request }) => {
   const { session } = await authenticate.admin(request);
   const formData = await boundedFormData(request);
 
-  if (formData.get("intent") === "restart-onboarding") {
-    await prisma.reviewSettings.update({
-      where: { shop: session.shop },
-      data: { onboardingCompletedAt: null },
-    });
-    return json({ restarted: true });
-  }
-
   let data;
   try {
     data = settingsInput(formData);
@@ -152,32 +144,6 @@ export default function Settings() {
                 </BlockStack>
               </Card>
             </div>
-            <Card>
-              <BlockStack gap="300">
-                <Text as="h2" variant="headingLg">
-                  Setup wizard
-                </Text>
-                <Text as="p" tone="subdued">
-                  Reopen the setup checklist for widget installation, storefront
-                  preview, and your first review.
-                </Text>
-                <Form method="post">
-                  <input
-                    type="hidden"
-                    name="intent"
-                    value="restart-onboarding"
-                  />
-                  <InlineStack gap="200" blockAlign="center">
-                    <Button submit>Restart setup wizard</Button>
-                    {actionData?.restarted ? (
-                      <Text tone="success">
-                        Wizard reset — open the dashboard to run it again.
-                      </Text>
-                    ) : null}
-                  </InlineStack>
-                </Form>
-              </BlockStack>
-            </Card>
             <Form method="post">
               <BlockStack gap="500">
                 <Card>

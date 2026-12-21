@@ -38,7 +38,7 @@ export default function Help() {
               in the theme.
             </Text>
             <InlineStack gap="200">
-              <Button url="/app">Open setup checklist</Button>
+              <Button url="/app">Open dashboard</Button>
             </InlineStack>
           </BlockStack>
         </Card>
