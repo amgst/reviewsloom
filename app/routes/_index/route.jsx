@@ -24,10 +24,7 @@ const FEATURES = [
     title: "Collect feedback",
     text: "Collect reviews on product pages without asking for customer email addresses.",
   },
-  {
-    title: "Reviewer rewards",
-    text: "Thank reviewers with a one-time discount code for their next order.",
-  },
+
   {
     title: "Photo reviews",
     text: "Customers add star ratings and photos that show your products in real life.",
@@ -88,8 +85,8 @@ export default function Index() {
           </div>
           <h1>Product reviews that build shopper trust</h1>
           <p>
-            Collect reviews with photos and Q&amp;A, reward the customers who
-            leave them, and show them across your Shopify store.
+            Collect reviews with photos and Q&amp;A, and show them across your
+            Shopify store.
           </p>
           <div className="rl-note">
             Install TrustLoom from the Shopify App Store

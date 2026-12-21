@@ -285,13 +285,6 @@ export default function Dashboard() {
                   Grow your reviews
                 </Text>
                 <BlockStack gap="200">
-                  <Button
-                    url="/app/settings#review-discount"
-                    fullWidth
-                    textAlign="start"
-                  >
-                    Reward reviewers
-                  </Button>
                   <Button url="/app/import" fullWidth textAlign="start">
                     Import reviews
                   </Button>

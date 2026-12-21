@@ -44,7 +44,6 @@ export const loader = async ({ request }) => {
     ratings,
     sources,
     withPhotos,
-    rewards,
     votes,
     dailyRows,
     products,
@@ -61,7 +60,6 @@ export const loader = async ({ request }) => {
     prisma.review.groupBy({ by: ["rating"], where, _count: true }),
     prisma.review.groupBy({ by: ["source"], where, _count: true }),
     prisma.review.count({ where: { ...where, images: { some: {} } } }),
-    prisma.review.count({ where: { ...where, discountCode: { not: null } } }),
     prisma.reviewVote.count({ where: { createdAt, review: { shop } } }),
     prisma.$queryRaw`SELECT to_char("createdAt", 'YYYY-MM-DD') AS day, COUNT(*)::int AS count, AVG(rating)::float AS average FROM "Review" WHERE shop = ${shop} AND "deletedAt" IS NULL AND "createdAt" >= ${start} AND "createdAt" < ${end} GROUP BY day ORDER BY day`,
     prisma.review.groupBy({
@@ -126,7 +124,6 @@ export const loader = async ({ request }) => {
     })),
     sources: byKey(sources, "source"),
     withPhotos,
-    rewards,
     votes,
     daily: buckets,
     products: products.map((p) => ({
@@ -273,7 +270,6 @@ export default function Analytics() {
     ratings = [],
     sources = {},
     withPhotos = 0,
-    rewards = 0,
     votes = 0,
     attention = [],
     questions = { asked: 0, answered: 0, hours: null },
@@ -523,16 +519,11 @@ export default function Analytics() {
           </Card>
         </InlineGrid>
 
-        <InlineGrid columns={{ xs: 1, sm: 2, lg: 4 }} gap="400">
+        <InlineGrid columns={{ xs: 1, sm: 3 }} gap="400">
           <Metric
             label="Helpful votes"
             value={votes}
             caption="Shoppers who found a review helpful"
-          />
-          <Metric
-            label="Reward codes given"
-            value={rewards}
-            caption="Discount codes given to reviewers"
           />
           <Metric
             label="Questions asked"

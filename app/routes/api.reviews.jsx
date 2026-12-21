@@ -232,7 +232,12 @@ export const action = async ({ request }) => {
     const productName =
       textField(data, "product_name", 300) || "Product review";
     const photos = await validateReviewPhotos(data.getAll("photo"));
-    const percent = Number(settings.reviewDiscountPercent);
+    // Reviewer discount codes are switched off in this version. Set
+    // REVIEW_REWARDS_ENABLED=true to bring them back (see docs/ROADMAP.md).
+    const percent =
+      process.env.REVIEW_REWARDS_ENABLED === "true"
+        ? Number(settings.reviewDiscountPercent)
+        : 0;
     if (photos.length || percent > 0)
       await assertReviewProduct(shop, productId);
     if (photos.length) await limitShopAction(shop, "photo-submissions", 30);

@@ -98,10 +98,6 @@ export default function Settings() {
   const [autoPublishThreshold, setAutoPublishThreshold] = useState(
     settings.autoPublishThreshold || "disabled",
   );
-  const discountOn = ["10", "20"].includes(settings.reviewDiscountPercent);
-  const [reviewDiscountPercent, setReviewDiscountPercent] = useState(
-    settings.reviewDiscountPercent || "none",
-  );
 
   return (
     <Page
@@ -131,7 +127,7 @@ export default function Settings() {
                       Ways to get more reviews from your customers.
                     </Text>
                   </BlockStack>
-                  <InlineGrid columns={{ xs: 1, md: 3 }} gap="400">
+                  <InlineGrid columns={{ xs: 1, md: 2 }} gap="400">
                     <CollectTile
                       title="Review form"
                       status={settings.reviewFormOn ? "On" : "Paused"}
@@ -140,20 +136,6 @@ export default function Settings() {
                     >
                       <Button url="#review-collection">
                         {settings.reviewFormOn ? "Manage" : "Turn on"}
-                      </Button>
-                    </CollectTile>
-                    <CollectTile
-                      title="Reward reviewers"
-                      status={
-                        discountOn
-                          ? `${settings.reviewDiscountPercent}% off`
-                          : "Off"
-                      }
-                      tone={discountOn ? "success" : undefined}
-                      description="Thank each reviewer with a one-time discount code for their next order."
-                    >
-                      <Button url="#review-discount">
-                        {discountOn ? "Change" : "Turn on"}
                       </Button>
                     </CollectTile>
                     <CollectTile
@@ -313,47 +295,6 @@ export default function Settings() {
                       </Text>
                     </BlockStack>
                   </InlineStack>
-                </Card>
-                <div id="review-discount" />
-                <Card>
-                  <BlockStack gap="400">
-                    <Text as="h2" variant="headingLg">
-                      Discount for reviewers
-                    </Text>
-                    <Text as="p" tone="subdued">
-                      Reward customers with a one-time discount code after they
-                      submit a review. Each shopper can earn one code a day, and
-                      your store gives out up to 20 codes a day.
-                    </Text>
-                    <input
-                      type="hidden"
-                      name="reviewDiscountPercent"
-                      value={reviewDiscountPercent}
-                    />
-                    <BlockStack gap="200">
-                      <RadioButton
-                        label="10% discount"
-                        checked={reviewDiscountPercent === "10"}
-                        id="reviewDiscountPercent-10"
-                        name="reviewDiscountPercent-display"
-                        onChange={() => setReviewDiscountPercent("10")}
-                      />
-                      <RadioButton
-                        label="20% discount"
-                        checked={reviewDiscountPercent === "20"}
-                        id="reviewDiscountPercent-20"
-                        name="reviewDiscountPercent-display"
-                        onChange={() => setReviewDiscountPercent("20")}
-                      />
-                      <RadioButton
-                        label="No discount"
-                        checked={reviewDiscountPercent === "none"}
-                        id="reviewDiscountPercent-none"
-                        name="reviewDiscountPercent-display"
-                        onChange={() => setReviewDiscountPercent("none")}
-                      />
-                    </BlockStack>
-                  </BlockStack>
                 </Card>
                 <Button
                   submit

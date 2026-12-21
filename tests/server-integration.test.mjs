@@ -5,6 +5,10 @@ import { mkdir, readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 
+// Reviewer rewards are off by default in this version; these tests cover the
+// code path that REVIEW_REWARDS_ENABLED=true turns back on.
+process.env.REVIEW_REWARDS_ENABLED = "true";
+
 await mkdir(".cache/test-modules", { recursive: true });
 globalThis.__reviewloomTest = {};
 process.env.SHOPIFY_API_SECRET ||= "reviewloom-test-only-secret";
@@ -1039,4 +1043,63 @@ test("questions reject a non-numeric product id", async () => {
     ),
   });
   assert.equal(response.status, 400);
+});
+
+test("reviewer rewards stay off unless REVIEW_REWARDS_ENABLED is true", async () => {
+  delete process.env.REVIEW_REWARDS_ENABLED;
+  let discounts = 0;
+  try {
+    globalThis.__reviewloomTest.db = {
+      reviewSettings: {
+        findUnique: async () => ({
+          reviewFormOn: true,
+          reviewDiscountPercent: "10",
+        }),
+      },
+      storefrontRateLimit: { upsert: async () => ({ count: 1 }) },
+      review: {
+        create: async () => ({ id: "off", status: "PENDING" }),
+        findFirst: async () => null,
+      },
+    };
+    globalThis.__reviewloomTest.authenticate = {
+      public: {
+        appProxy: async () => ({ session: { shop: "one.myshopify.com" } }),
+      },
+    };
+    globalThis.__reviewloomTest.unauthenticated = {
+      admin: async () => ({
+        admin: {
+          graphql: async () => {
+            discounts++;
+            return Response.json({});
+          },
+        },
+      }),
+    };
+    const api = await moduleUnderTest(
+      "app/routes/api.reviews.jsx",
+      "rewards-off",
+    );
+    const response = await api.action({
+      request: new Request(
+        "https://app.test/api/reviews?shop=one.myshopify.com&product_id=123",
+        {
+          method: "POST",
+          body: new URLSearchParams({
+            reviewer: "Alex",
+            rating: "5",
+            body: "Lovely shirt, fits well",
+          }),
+        },
+      ),
+    });
+    assert.equal(response.status, 201);
+    const result = await response.json();
+    assert.equal(result.discountCode, null);
+    assert.equal(result.discountWarning, null);
+    assert.equal(discounts, 0);
+  } finally {
+    process.env.REVIEW_REWARDS_ENABLED = "true";
+  }
 });

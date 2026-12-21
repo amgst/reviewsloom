@@ -18,6 +18,13 @@ paid plan without their approval. Put only new features behind paid plans.
 - Move build tools (vite, @remix-run/dev) to devDependencies to clear most npm audit warnings.
 - Scan the full git history for leaked secrets (the repo is public).
 
+## Next version: reviewer discount codes (built, switched off)
+- Removed from v1 on Dec 21, 2026 to keep the first release simple.
+- The code is still in the app: app/discounts.server.js and the reward flow in app/routes/api.reviews.jsx.
+- To bring it back: set REVIEW_REWARDS_ENABLED=true, add write_discounts back to the scopes, restore the
+  "Discount for reviewers" card in Settings (see git history), and add it back to the privacy page.
+- Plan to add: a list of issued codes in the app, and giving the code only after the review is approved.
+
 ## Phase 3: new features (paid plans)
 Win more trust
 - Public replies from the store owner under a review.

@@ -103,13 +103,7 @@ export default function Help() {
         <Card>
           <BlockStack gap="300">
             <Text as="h2" variant="headingLg">
-              Rewards and automatic publishing
-            </Text>
-            <Text as="p">
-              Turn on a 10% or 20% discount for reviewers in Settings. Each
-              shopper can earn one code a day, and your store gives out up to 20
-              codes a day. Reviews shorter than 10 characters, or that repeat
-              another review's text, are saved but don't earn a code.
+              Automatic publishing
             </Text>
             <Text as="p">
               Automatic publishing makes eligible pending reviews live after 14

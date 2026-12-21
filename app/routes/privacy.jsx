@@ -48,10 +48,6 @@ export default function Privacy() {
           Product information (product IDs, titles and URLs) to attach reviews
           to products.
         </li>
-        <li>
-          Discount codes the App creates to reward reviewers, when the merchant
-          enables them.
-        </li>
       </ul>
       <p>
         From the merchant's customers, when they use the App's storefront
@@ -90,10 +86,6 @@ export default function Privacy() {
           store.
         </li>
         <li>To limit abusive submissions and prevent duplicate votes.</li>
-        <li>
-          To create discount codes for reviewers when the merchant enables this
-          feature.
-        </li>
         <li>To show the merchant analytics about their reviews.</li>
         <li>To provide support and keep the App working.</li>
       </ul>
