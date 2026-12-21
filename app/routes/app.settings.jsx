@@ -66,6 +66,27 @@ export const action = async ({ request }) => {
   return json({ saved: true });
 };
 
+function CollectOption({ title, description, action, url }) {
+  return (
+    <InlineStack
+      align="space-between"
+      blockAlign="center"
+      gap="400"
+      wrap={false}
+    >
+      <BlockStack gap="100">
+        <Text as="h3" variant="headingMd">
+          {title}
+        </Text>
+        <Text as="p" tone="subdued">
+          {description}
+        </Text>
+      </BlockStack>
+      <Button url={url}>{action}</Button>
+    </InlineStack>
+  );
+}
+
 export default function Settings() {
   const { settings, shop, apiKey } = useLoaderData();
   const actionData = useActionData();
@@ -98,6 +119,39 @@ export default function Settings() {
                 <ThemeSetupGuide shop={shop} apiKey={apiKey} />
               </BlockStack>
             </Card>
+            <div id="collect-reviews">
+              <Card>
+                <BlockStack gap="400">
+                  <BlockStack gap="100">
+                    <Text as="h2" variant="headingLg">
+                      Collect reviews
+                    </Text>
+                    <Text as="p" tone="subdued">
+                      Proactively collect and motivate customers to leave
+                      reviews.
+                    </Text>
+                  </BlockStack>
+                  <CollectOption
+                    title="Import & export reviews"
+                    description="Import reviews you already have from other platforms, or export your current reviews, via CSV."
+                    action="Import / export"
+                    url="/app/import"
+                  />
+                  <CollectOption
+                    title="QR code generator"
+                    description="Generate product-specific QR codes and make reviewing easier than ever."
+                    action="Set up"
+                    url="/app/qr-code"
+                  />
+                  <CollectOption
+                    title="Discount for reviewers"
+                    description="Incentivize customers to leave more reviews and make more purchases with a discount."
+                    action="Set up"
+                    url="#review-discount"
+                  />
+                </BlockStack>
+              </Card>
+            </div>
             <Card>
               <BlockStack gap="300">
                 <Text as="h2" variant="headingLg">
@@ -268,6 +322,7 @@ export default function Settings() {
                     </BlockStack>
                   </InlineStack>
                 </Card>
+                <div id="review-discount" />
                 <Card>
                   <BlockStack gap="400">
                     <Text as="h2" variant="headingLg">

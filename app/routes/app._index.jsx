@@ -248,8 +248,12 @@ export default function Reviews() {
   const [q, setQ] = useState(filters.q);
   const [product, setProduct] = useState(filters.product);
   const { mode, setMode } = useSetIndexFiltersMode();
-  const { selectedResources, allResourcesSelected, handleSelectionChange, clearSelection } =
-    useIndexResourceState(reviews);
+  const {
+    selectedResources,
+    allResourcesSelected,
+    handleSelectionChange,
+    clearSelection,
+  } = useIndexResourceState(reviews);
   const busy = fetcher.state !== "idle";
   useEffect(() => {
     clearSelection();
@@ -269,7 +273,10 @@ export default function Reviews() {
   };
   useEffect(() => {
     if (q === filters.q && product === filters.product) return undefined;
-    const timer = setTimeout(() => change({ q: q.trim(), product: product.trim() }), 400);
+    const timer = setTimeout(
+      () => change({ q: q.trim(), product: product.trim() }),
+      400,
+    );
     return () => clearTimeout(timer);
   }, [q, product]);
   const submit = (intent, status, ids = selectedResources) => {
@@ -368,7 +375,7 @@ export default function Reviews() {
       subtitle="Moderate and publish what customers say about your products."
       primaryAction={{
         content: "Collect reviews",
-        url: "/app/collect-reviews",
+        url: "/app/settings#collect-reviews",
       }}
       secondaryActions={[
         { content: "Import / export", url: "/app/import" },
@@ -418,7 +425,10 @@ export default function Reviews() {
             caption="In the last 30 days"
           />
         </InlineGrid>
-        <InlineGrid columns={{ xs: 1, md: ["twoThirds", "oneThird"] }} gap="400">
+        <InlineGrid
+          columns={{ xs: 1, md: ["twoThirds", "oneThird"] }}
+          gap="400"
+        >
           <Card>
             <BlockStack gap="400">
               <InlineStack align="space-between" blockAlign="center">
@@ -463,11 +473,15 @@ export default function Reviews() {
                 Grow your reviews
               </Text>
               <Text as="p" tone="subdued">
-                Share a review link or QR code, import reviews from another
-                app, or adjust how widgets look on your store.
+                Share a review link or QR code, import reviews from another app,
+                or adjust how widgets look on your store.
               </Text>
               <BlockStack gap="200">
-                <Button url="/app/collect-reviews" fullWidth textAlign="start">
+                <Button
+                  url="/app/settings#collect-reviews"
+                  fullWidth
+                  textAlign="start"
+                >
                   Share a review link
                 </Button>
                 <Button url="/app/import" fullWidth textAlign="start">
@@ -569,7 +583,9 @@ export default function Reviews() {
             emptyState={
               <EmptyState
                 heading={
-                  allCount ? "No reviews match" : "Your first review starts here"
+                  allCount
+                    ? "No reviews match"
+                    : "Your first review starts here"
                 }
                 action={
                   allCount
@@ -581,7 +597,10 @@ export default function Reviews() {
                           setParams(new URLSearchParams());
                         },
                       }
-                    : { content: "Collect reviews", url: "/app/collect-reviews" }
+                    : {
+                        content: "Collect reviews",
+                        url: "/app/settings#collect-reviews",
+                      }
                 }
                 secondaryAction={
                   allCount
@@ -608,9 +627,10 @@ export default function Reviews() {
             }}
           >
             {reviews.map((review, index) => {
-              const thumb = [review.imageUrl, ...(review.images || []).map((i) => i.url)].find(
-                (url) => url && /^https:\/\//i.test(url),
-              );
+              const thumb = [
+                review.imageUrl,
+                ...(review.images || []).map((i) => i.url),
+              ].find((url) => url && /^https:\/\//i.test(url));
               const photoCount =
                 (review.images || []).length + (review.imageUrl ? 1 : 0);
               return (
@@ -801,9 +821,10 @@ export default function Reviews() {
                   .map((e) => (
                     <li key={e.id}>
                       <span>
-                        {(statusInfo[e.action]?.[0] ||
-                          e.action.replaceAll("_", " ").toLowerCase())
-                          .replace(/^./, (c) => c.toUpperCase())}
+                        {(
+                          statusInfo[e.action]?.[0] ||
+                          e.action.replaceAll("_", " ").toLowerCase()
+                        ).replace(/^./, (c) => c.toUpperCase())}
                       </span>
                       <Text as="span" tone="subdued" variant="bodySm">
                         {formatDate(e.createdAt, true)} UTC
