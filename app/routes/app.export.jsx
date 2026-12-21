@@ -9,6 +9,7 @@ const COLUMNS = [
   "rating",
   "body",
   "image_url",
+  "review_date",
 ];
 
 export const loader = async ({ request }) => {
@@ -36,6 +37,7 @@ export const loader = async ({ request }) => {
             rating: true,
             body: true,
             imageUrl: true,
+            createdAt: true,
             images: {
               orderBy: { position: "asc" },
               take: 1,
@@ -58,6 +60,7 @@ export const loader = async ({ request }) => {
                 r.rating,
                 r.body,
                 r.imageUrl || r.images?.[0]?.url,
+                r.createdAt ? new Date(r.createdAt).toISOString() : "",
               ]
                 .map(toCsvValue)
                 .join(","),
@@ -74,7 +77,7 @@ export const loader = async ({ request }) => {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Cache-Control": "private, no-store",
-      "Content-Disposition": 'attachment; filename="reviewloom-reviews.csv"',
+      "Content-Disposition": 'attachment; filename="trustloom-reviews.csv"',
     },
   });
 };

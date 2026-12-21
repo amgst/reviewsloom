@@ -23,7 +23,7 @@ required by the session adapter. It does not migrate reviews to Shopify storage.
    Remove any legacy order/email webhook subscriptions and Resend webhook registration.
    The retired endpoints return 410 without reading or persisting payloads.
 6. Confirm `/health`, storefront review/Q&A submission, moderation, import and export.
-   Old email fields sent by cached widgets are ignored. CSV email columns are rejected.
+   Old email fields sent by cached widgets are ignored. CSV email, phone and address columns are skipped on import and never saved.
 7. Retain a scheduler calling `/internal/jobs` with `Authorization: Bearer <CRON_SECRET>`
    for publishing and retention only. No email worker remains.
 

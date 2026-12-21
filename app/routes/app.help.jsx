@@ -65,11 +65,11 @@ export default function Help() {
               Import authentic feedback
             </Text>
             <Text as="p">
-              Upload or paste a CSV (up to 2 MB) with product ID, product name,
-              reviewer, rating and review body. Preview the rows before
-              confirming. Imported reviews enter Pending, and matching repeat
-              imports are skipped. You can export all reviews from the same
-              page.
+              Upload a CSV of up to 500 reviews from the TrustLoom template,
+              Judge.me, Loox, Yotpo or Shopify Product Reviews. Products are
+              matched by ID or handle, and you see a preview before anything is
+              saved. Imported reviews enter Pending, and repeat imports are
+              skipped. Email columns are skipped and never saved.
             </Text>
             <Button url="/app/import">Import / export</Button>
           </BlockStack>
