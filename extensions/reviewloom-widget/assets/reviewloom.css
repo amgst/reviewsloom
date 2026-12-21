@@ -149,3 +149,27 @@ textarea.rl-input { min-height: 120px; resize: vertical; }
   .rl-form { padding: 20px; }
   .rl-review__top { align-items: flex-start; }
 }
+
+/* Photo popup (assets/reviewloom-lightbox.js). It sits on the page body,
+   outside the widget, so it uses its own colors. */
+.rl-photos a { cursor: zoom-in; }
+html.rl-lightbox-open { overflow: hidden; }
+.rl-lightbox { background: transparent; border: 0; box-sizing: border-box; height: 100%; inset: 0; margin: 0; max-height: none; max-width: none; padding: 56px 72px; width: 100%; }
+.rl-lightbox[open] { align-items: center; display: flex; justify-content: center; }
+.rl-lightbox::backdrop { background: rgba(10, 10, 10, 0.86); }
+.rl-lightbox__figure { align-items: center; display: flex; flex-direction: column; gap: 12px; margin: 0; max-height: 100%; max-width: 100%; pointer-events: none; }
+.rl-lightbox__img { border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); display: block; max-height: calc(100vh - 150px); max-width: min(1100px, calc(100vw - 144px)); object-fit: contain; pointer-events: auto; }
+.rl-lightbox__count { color: rgba(255, 255, 255, 0.8); font: 500 14px/1.4 system-ui, sans-serif; min-height: 20px; }
+.rl-lightbox__close, .rl-lightbox__nav { align-items: center; background: rgba(255, 255, 255, 0.14); border: 0; border-radius: 999px; color: #fff; cursor: pointer; display: inline-flex; font: 400 28px/1 system-ui, sans-serif; height: 44px; justify-content: center; padding: 0; position: fixed; transition: background 0.15s ease; width: 44px; }
+.rl-lightbox__close:hover, .rl-lightbox__nav:hover { background: rgba(255, 255, 255, 0.26); }
+.rl-lightbox__close:focus-visible, .rl-lightbox__nav:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.rl-lightbox__close { right: 16px; top: 16px; }
+.rl-lightbox__nav { top: 50%; transform: translateY(-50%); }
+.rl-lightbox__nav[hidden] { display: none; }
+.rl-lightbox__nav--prev { left: 16px; }
+.rl-lightbox__nav--next { right: 16px; }
+@media (max-width: 640px) {
+  .rl-lightbox { padding: 56px 12px 72px; }
+  .rl-lightbox__img { max-width: calc(100vw - 24px); }
+  .rl-lightbox__nav { bottom: 16px; top: auto; transform: none; }
+}
