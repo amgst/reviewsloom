@@ -1,4 +1,4 @@
-<section class="rl rl-carousel" data-reviewloom-carousel {{ block.shopify_attributes }}>
+<section class="rl rl-carousel rl--width-{{ block.settings.width | default: 'full' }}" data-reviewloom-carousel {{ block.shopify_attributes }}>
   <div class="rl-carousel__head">
     <div><h2>{{ block.settings.heading }}</h2><div class="rl-head__meta" data-reviewloom-carousel-summary></div></div>
     <div class="rl-carousel__nav"><button type="button" data-reviewloom-prev aria-label="Previous reviews">‹</button><button type="button" data-reviewloom-next aria-label="Next reviews">›</button></div>
@@ -30,5 +30,38 @@
 </script>
 
 {% schema %}
-{ "name": "Review carousel", "target": "section", "stylesheet": "reviewloom.css", "settings": [{ "type": "text", "id": "heading", "label": "Heading", "default": "Loved by customers" }] }
+{
+  "name": "Review carousel",
+  "target": "section",
+  "stylesheet": "reviewloom.css",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Loved by customers"
+    },
+    {
+      "type": "select",
+      "id": "width",
+      "label": "Width",
+      "default": "full",
+      "info": "Full width lines up with the other sections in your theme.",
+      "options": [
+        {
+          "value": "full",
+          "label": "Full width of the section"
+        },
+        {
+          "value": "wide",
+          "label": "Wide (1400px)"
+        },
+        {
+          "value": "standard",
+          "label": "Standard (1100px)"
+        }
+      ]
+    }
+  ]
+}
 {% endschema %}
