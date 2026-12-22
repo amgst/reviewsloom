@@ -57,6 +57,7 @@
 .rl-bar__value { background: var(--rl-accent); border-radius: 999px; display: block; height: 100%; }
 .rl-bar__count { color: var(--rl-muted); text-align: right; }
 .rl-summary__cta { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.rl-summary__cta[hidden] { display: none; }
 
 /* Toolbar */
 .rl-toolbar { align-items: center; border-bottom: 1px solid var(--rl-border); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-top: 28px; padding-bottom: 14px; }
@@ -140,6 +141,21 @@ textarea.rl-input { min-height: 120px; resize: vertical; }
 .rl-qa__tag--a { background: color-mix(in srgb, var(--rl-accent) 14%, transparent); color: var(--rl-accent); }
 .rl-qa__question { font-weight: 600; overflow-wrap: anywhere; }
 .rl-qa__answer { overflow-wrap: anywhere; white-space: pre-line; }
+
+/* Widgets placed in a narrow column, such as inside a product section, lay
+   out by their own width rather than the screen's. */
+.rl-reviews, .rl-carousel, .rl-qa { container-type: inline-size; }
+@container (max-width: 860px) {
+  .rl-summary { gap: 24px 32px; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); }
+  .rl-summary__cta { border-top: 1px solid var(--rl-border); flex-direction: row; flex-wrap: wrap; gap: 8px 16px; grid-column: 1 / -1; justify-content: center; padding-top: 20px; }
+  .rl-track { grid-auto-columns: calc((100% - 16px) / 2); }
+}
+@container (max-width: 520px) {
+  .rl-summary { grid-template-columns: 1fr; padding: 22px; }
+  .rl-summary__cta { flex-direction: column; }
+  .rl-summary__cta .rl-btn { width: 100%; }
+  .rl-track { grid-auto-columns: 86%; }
+}
 
 @media (max-width: 749px) {
   .rl { margin: 36px auto; padding: 0 16px; }
