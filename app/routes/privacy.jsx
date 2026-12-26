@@ -2,7 +2,7 @@
 import { SUPPORT_EMAIL as CONTACT_EMAIL, hasSupportEmail } from "../support";
 const LAST_UPDATED = "October 29, 2026";
 
-export const meta = () => [{ title: "TrustLoom Privacy Policy" }];
+export const meta = () => [{ title: "GrowthLoom Privacy Policy" }];
 
 const styles = {
   page: {
@@ -20,11 +20,11 @@ const styles = {
 export default function Privacy() {
   return (
     <main style={styles.page}>
-      <h1>TrustLoom Privacy Policy</h1>
+      <h1>GrowthLoom Privacy Policy</h1>
       <p>Last updated: {LAST_UPDATED}</p>
 
       <p>
-        TrustLoom ("the App") helps Shopify merchants collect and display
+        GrowthLoom ("the App") helps Shopify merchants collect and display
         product reviews and questions. This policy describes what personal
         information the App collects, how it is used, and how it is shared when
         a merchant installs the App.
@@ -157,7 +157,7 @@ export default function Privacy() {
             Email us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
           </>
         ) : (
-          "Contact us through the support link on TrustLoom's Shopify App Store listing."
+          "Contact us through the support link on GrowthLoom's Shopify App Store listing."
         )}
       </p>
     </main>

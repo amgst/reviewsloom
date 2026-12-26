@@ -77,7 +77,7 @@ export const loader = async ({ request }) => {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Cache-Control": "private, no-store",
-      "Content-Disposition": 'attachment; filename="trustloom-reviews.csv"',
+      "Content-Disposition": 'attachment; filename="growthloom-reviews.csv"',
     },
   });
 };

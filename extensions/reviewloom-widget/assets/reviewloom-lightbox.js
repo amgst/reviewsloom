@@ -1,9 +1,9 @@
 // Opens review photos in a popup on the page instead of a new tab.
-// One listener on the document covers every TrustLoom widget, including
+// One listener on the document covers every GrowthLoom widget, including
 // photos added after the widget loads its reviews.
 (() => {
-  if (window.trustLoomLightbox) return;
-  window.trustLoomLightbox = true;
+  if (window.growthLoomLightbox) return;
+  window.growthLoomLightbox = true;
   if (typeof HTMLDialogElement !== 'function') return; // Old browsers keep the new-tab link.
 
   let dialog = null;

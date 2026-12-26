@@ -1,4 +1,4 @@
-// CSV import for reviews. Reads TrustLoom's own template and the review
+// CSV import for reviews. Reads GrowthLoom's own template and the review
 // exports of other apps and marketplaces (Judge.me, Loox, Yotpo, Shopify
 // Product Reviews and similar), by matching their column names to ours.
 // Email and other personal columns are skipped and never stored.
@@ -230,7 +230,7 @@ export function parseCsv(text) {
     return {
       rows: [],
       errors: [
-        `Missing columns: ${missing.join(", ")}. Download the template to see the column names TrustLoom reads.`,
+        `Missing columns: ${missing.join(", ")}. Download the template to see the column names GrowthLoom reads.`,
       ],
     };
 

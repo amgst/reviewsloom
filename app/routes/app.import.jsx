@@ -110,23 +110,23 @@ export const action = async ({ request }) => {
 const SOURCES = [
   {
     value: "template",
-    label: "TrustLoom template",
+    label: "GrowthLoom template",
     help: "Fill in our template: product ID or handle, reviewer, rating (1-5) and review text are required. Product name, title, review date and photo URL are optional.",
   },
   {
     value: "judgeme",
     label: "Judge.me",
-    help: "Export your reviews from Judge.me as a CSV and upload the file as it is. TrustLoom reads Judge.me's column names.",
+    help: "Export your reviews from Judge.me as a CSV and upload the file as it is. GrowthLoom reads Judge.me's column names.",
   },
   {
     value: "loox",
     label: "Loox",
-    help: "Export your reviews from Loox as a CSV and upload the file as it is. TrustLoom reads Loox's column names.",
+    help: "Export your reviews from Loox as a CSV and upload the file as it is. GrowthLoom reads Loox's column names.",
   },
   {
     value: "yotpo",
     label: "Yotpo",
-    help: "Export your reviews from Yotpo as a CSV and upload the file as it is. TrustLoom reads Yotpo's column names.",
+    help: "Export your reviews from Yotpo as a CSV and upload the file as it is. GrowthLoom reads Yotpo's column names.",
   },
   {
     value: "shopify",
@@ -141,7 +141,7 @@ const SOURCES = [
   {
     value: "other",
     label: "Other app or marketplace",
-    help: "Most review CSVs work as they are. TrustLoom matches common column names, and anything it can't use is listed before you import.",
+    help: "Most review CSVs work as they are. GrowthLoom matches common column names, and anything it can't use is listed before you import.",
   },
 ];
 
@@ -155,7 +155,7 @@ function downloadTemplate() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "trustloom-import-template.csv";
+  link.download = "growthloom-import-template.csv";
   link.click();
   URL.revokeObjectURL(url);
 }
