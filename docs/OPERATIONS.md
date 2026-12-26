@@ -1,4 +1,4 @@
-# TrustLoom release and operations guide
+# GrowthLoom release and operations guide
 
 ## Release: remove customer email workflows
 

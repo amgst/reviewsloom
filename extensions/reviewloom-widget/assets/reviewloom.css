@@ -1,4 +1,4 @@
-/* ReviewLoom storefront widgets. Inherits the theme's fonts and text color so
+/* GrowthLoom storefront widgets. Inherits the theme's fonts and text color so
    the widgets look native on any theme; --rl-accent follows the app setting. */
 .rl {
   --rl-accent: #d95d39;

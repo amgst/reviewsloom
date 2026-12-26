@@ -1,4 +1,4 @@
-# TrustLoom roadmap
+# GrowthLoom roadmap
 
 Saved Dec 21, 2026. Plan agreed with Azam: launch a free version on the Shopify
 App Store first. Once it is approved, add new features and paid plans. Keep a

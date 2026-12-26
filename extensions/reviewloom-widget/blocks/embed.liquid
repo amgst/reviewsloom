@@ -30,7 +30,7 @@
 <script>
 (() => {
   const root = document.currentScript.previousElementSibling;
-  // The auto-embed is a fallback: if the product page already has a TrustLoom
+  // The auto-embed is a fallback: if the product page already has a GrowthLoom
   // reviews block, show only that one instead of the same reviews twice.
   if (document.querySelector('.rl-reviews:not([data-reviewloom-embed])')) { root.remove(); return; }
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -80,7 +80,7 @@
     fetch(`/apps/reviewloom/reviews?product_id=${encodeURIComponent(productId)}`, { method: 'POST', body, signal: controller.signal })
       .then((response) => response.text().then((text) => { try { return JSON.parse(text); } catch { const error = new Error('Unexpected response from the review service'); error.status = response.status; throw error; } }))
       .then((result) => { status.textContent = result.error || ['Thank you! Your review was submitted and will appear once it is approved.', result.discountCode ? `Your discount code: ${result.discountCode}. Valid for 30 days; one use.` : '', result.discountWarning || ''].filter(Boolean).join(' '); status.className = `rl-status ${result.error ? 'is-error' : 'is-success'}`; if (!result.error) form.reset(); })
-      .catch((error) => { console.error('[TrustLoom] review submission failed', error.status || '', error); status.className = 'rl-status is-error'; status.textContent = error.name === 'AbortError' ? 'This is taking longer than expected. Please try again in a moment.' : `Something went wrong submitting your review${error.status ? ` (error ${error.status})` : ''}. Please try again.`; })
+      .catch((error) => { console.error('[GrowthLoom] review submission failed', error.status || '', error); status.className = 'rl-status is-error'; status.textContent = error.name === 'AbortError' ? 'This is taking longer than expected. Please try again in a moment.' : `Something went wrong submitting your review${error.status ? ` (error ${error.status})` : ''}. Please try again.`; })
       .finally(() => { clearTimeout(timeout); submitButton.disabled = false; });
   });
 })();
@@ -89,7 +89,7 @@
 
 {% schema %}
 {
-  "name": "TrustLoom auto-embed",
+  "name": "GrowthLoom auto-embed",
   "target": "body",
   "stylesheet": "reviewloom.css",
   "javascript": "reviewloom-lightbox.js",

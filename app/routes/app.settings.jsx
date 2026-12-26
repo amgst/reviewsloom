@@ -102,7 +102,7 @@ export default function Settings() {
   return (
     <Page
       title="Settings"
-      subtitle="Make TrustLoom feel at home in your store."
+      subtitle="Make GrowthLoom feel at home in your store."
     >
       <TitleBar title="Settings" />
       <Layout>
@@ -225,9 +225,8 @@ export default function Settings() {
                     <Text as="p" tone="subdued">
                       Eligible pending reviews publish once they're 14 days old,
                       in the daily check or when you open Dashboard or Reviews.
-                      Publish genuine
-                      feedback of every rating; use moderation for spam and
-                      inappropriate content.
+                      Publish genuine feedback of every rating; use moderation
+                      for spam and inappropriate content.
                     </Text>
                     <input
                       type="hidden"
@@ -322,7 +321,7 @@ export default function Settings() {
           <Card>
             <BlockStack gap="300">
               <Text as="h2" variant="headingMd">
-                TrustLoom widget
+                GrowthLoom widget
               </Text>
               <Text as="p" tone="subdued">
                 Live style preview · sample content
@@ -379,7 +378,7 @@ export default function Settings() {
                 )}
               </div>
               <Text as="p" tone="subdued">
-                Add the TrustLoom app block to your product template in the
+                Add the GrowthLoom app block to your product template in the
                 theme editor.
               </Text>
             </BlockStack>

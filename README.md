@@ -1,6 +1,6 @@
-# TrustLoom
+# GrowthLoom
 
-TrustLoom is a Shopify app for product reviews and Q&A. Shoppers leave star
+GrowthLoom is a Shopify app for product reviews and Q&A. Shoppers leave star
 ratings, text and photos on product pages, ask questions, and vote reviews as
 helpful. Merchants moderate everything from the Shopify admin.
 

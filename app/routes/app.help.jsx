@@ -65,7 +65,7 @@ export default function Help() {
               Import authentic feedback
             </Text>
             <Text as="p">
-              Upload a CSV of up to 500 reviews from the TrustLoom template,
+              Upload a CSV of up to 500 reviews from the GrowthLoom template,
               Judge.me, Loox, Yotpo or Shopify Product Reviews. Products are
               matched by ID or handle, and you see a preview before anything is
               saved. Imported reviews enter Pending, and repeat imports are

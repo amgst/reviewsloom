@@ -75,7 +75,7 @@ export function ThemeSetupGuide({
           </Text>
           <Text as="p">
             In the product template, click Add section → Apps → All product
-            reviews under TrustLoom. You can also use Add block → Apps inside a
+            reviews under GrowthLoom. You can also use Add block → Apps inside a
             section that supports app blocks. Position it and click Save.
           </Text>
           <Text as="h3" variant="headingMd">
@@ -83,9 +83,9 @@ export function ThemeSetupGuide({
           </Text>
           <Text as="p">
             For a theme without app block support, open App embeds in the theme
-            editor, turn on TrustLoom auto-embed, and click Save. Reviews appear
-            at the end of product pages by default. If a product page also has
-            the All product reviews block, only the block is shown.
+            editor, turn on GrowthLoom auto-embed, and click Save. Reviews
+            appear at the end of product pages by default. If a product page
+            also has the All product reviews block, only the block is shown.
           </Text>
           <Button
             url={`https://${shop}/admin/themes/current/editor?context=apps&template=product`}
@@ -108,7 +108,7 @@ export function ThemeSetupGuide({
           <Text as="p">
             Confirm the product uses the template you edited and you saved the
             correct theme. An empty widget is normal until you publish a review
-            for that product. If TrustLoom is missing from Apps, check that the
+            for that product. If GrowthLoom is missing from Apps, check that the
             app is installed on this store. If reviews are temporarily
             unavailable, return to the app and try again later.
           </Text>
